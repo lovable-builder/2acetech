@@ -158,6 +158,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* object-fit keeps the proportions even if something narrows the box. */
 .site-header .custom-logo { height: clamp(24px, 6.8vw, 44px); width: auto; max-width: none; object-fit: contain; }
 @media (max-width: 960px) { .site-header .custom-logo { height: 30px; } }
+/* The mascot logo is a picture with its own dark background: taller than a plain wordmark, rounded like a badge. */
+.site-header .custom-logo-link--mascot .custom-logo { height: 60px; border-radius: 10px; }
+@media (max-width: 960px) { .site-header .custom-logo-link--mascot .custom-logo { height: 46px; border-radius: 8px; } }
 .footer-logo { display: inline-block; flex: none; line-height: 0; }
 .site-footer .footer-logo img { height: clamp(32px, 9vw, 46px); width: auto; max-width: none; object-fit: contain; }
 
