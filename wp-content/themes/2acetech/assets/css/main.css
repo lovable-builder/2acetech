@@ -863,6 +863,10 @@ a.brand:hover { color: var(--ink); }
 .footer__grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 40px; padding-block: 64px 48px; }
 .footer__grid:has(.footer__widgets) { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
 .footer__tagline { max-width: 340px; margin: 18px 0 20px; }
+/* Mascot in the empty space beside the tagline and contact lines. Out of the flow, so it never makes the footer taller. */
+.footer__brand { position: relative; }
+.footer__mascot { position: absolute; right: 0; top: 60px; height: 190px; width: auto; pointer-events: none; }
+@media (max-width: 960px) { .footer__mascot { display: none; } }
 .footer__contact { display: grid; gap: 10px; margin-bottom: 20px; }
 .footer__contact li { display: flex; align-items: flex-start; gap: 12px; }
 .footer__contact .icon { color: var(--accent); margin-top: 2px; }
