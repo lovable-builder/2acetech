@@ -27,6 +27,10 @@ foreach ( ace_seller_defaults() as $ace_key => $ace_default ) {
 	add_filter(
 		"theme_mod_{$ace_key}",
 		static function ( $value ) use ( $ace_default ) {
+			// The Customizer passes a placeholder object for settings that are not saved yet: leave anything that is not text alone.
+			if ( false !== $value && ! is_scalar( $value ) ) {
+				return $value;
+			}
 			return ( false === $value || '' === trim( (string) $value ) ) ? $ace_default : $value;
 		}
 	);
@@ -48,7 +52,7 @@ function ace_customize_register( $wp_customize ) {
 
 	$text_fields = array(
 		'ace_topbar'    => array( __( 'Top bar message', '2acetech' ), __( 'Free courier delivery across Poland', '2acetech' ), 'text' ),
-		'ace_phone'     => array( __( 'Phone', '2acetech' ), '', 'text' ),
+		'ace_phone'     => array( __( 'Phone', '2acetech' ), ace_seller_defaults()['ace_phone'], 'text' ),
 		'ace_email'     => array( __( 'Email', '2acetech' ), 'info@2acetech.pl', 'text' ),
 		'ace_address'   => array( __( 'Address', '2acetech' ), ace_seller_defaults()['ace_address'], 'text' ),
 		'ace_seller'    => array( __( 'Seller: company name', '2acetech' ), ace_seller_defaults()['ace_seller'], 'text' ),
