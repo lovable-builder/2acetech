@@ -172,9 +172,7 @@ function ace_logo() {
 		the_custom_logo();
 		return;
 	}
-	// The panda mascot logo; if the file is ever missing the older plain logo is used.
-	$file = file_exists( ACE_DIR . '/assets/img/logo-panda.jpg' ) ? 'logo-panda.jpg' : 'logo.png';
-	echo ace_bundled_logo( $file, 'custom-logo-link' . ( 'logo-panda.jpg' === $file ? ' custom-logo-link--mascot' : '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo ace_bundled_logo( 'logo.png' ); // phpcs:ignore WordPress.Security.EscapeOutput
 }
 
 /**
