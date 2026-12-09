@@ -172,7 +172,8 @@ function ace_logo() {
 		the_custom_logo();
 		return;
 	}
-	echo ace_bundled_logo( 'logo.png' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	// The panda mascot beside the wordmark (falls back to the plain wordmark if the file is missing).
+	echo ace_bundled_logo( file_exists( ACE_DIR . '/assets/img/logo-panda.png' ) ? 'logo-panda.png' : 'logo.png' ); // phpcs:ignore WordPress.Security.EscapeOutput
 }
 
 /**
