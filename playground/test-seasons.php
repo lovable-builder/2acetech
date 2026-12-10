@@ -76,7 +76,34 @@ $ok( 'text_escaped', false === strpos( $bar2, '<script>' ) );
 // Footer mascot filter.
 $r->setValue( null, false );
 update_option( 'aceseas_settings', array( 'mode' => 'manual', 'manual' => 'christmas', 'packs' => array() ) );
-$ok( 'mascot_default_kept', 'DEFAULT' === ACEASEAS_Front::mascot( 'DEFAULT' ) );
+$ok( 'mascot_is_builtin_costume', false !== strpos( ACEASEAS_Front::mascot( 'DEFAULT' ), 'christmas-mascot.webp' ) );
+
+// Built-in art, decorations and mascot choice.
+$r->setValue( null, false );
+update_option( 'aceseas_settings', array( 'mode' => 'manual', 'manual' => 'christmas', 'packs' => array() ) );
+$pk = aceseas_pack( 'christmas' );
+$ok( 'art_has_mascot', ! empty( $pk['art']['mascot'] ) );
+$ok( 'art_has_3_decor', 3 === count( $pk['art']['decor'] ) );
+$ok( 'decor_on_by_default', true === $pk['decor_on'] && 'preset' === $pk['mascot_mode'] );
+$ok( 'mascot_preset_url', ACEASEAS_Front::mascot( 'DEFAULT' ) === $pk['art']['mascot'] );
+$sides = array_unique( wp_list_pluck( $pk['art']['decor'], 'side' ) );
+$ok( 'decor_sides_valid', ! array_diff( $sides, array( 'left', 'right', 'both' ) ) );
+$ok( 'decor_widths_sane', max( wp_list_pluck( $pk['art']['decor'], 'w' ) ) <= 300 );
+update_option( 'aceseas_settings', array( 'mode' => 'manual', 'manual' => 'christmas', 'packs' => array( 'christmas' => array( 'mascot_mode' => 'default', 'decor_on' => 0 ) ) ) );
+$r->setValue( null, false );
+$pk2 = aceseas_pack( 'christmas' );
+$ok( 'default_panda_choice', 'DEFAULT' === ACEASEAS_Front::mascot( 'DEFAULT' ) && false === $pk2['decor_on'] );
+update_option( 'aceseas_settings', array( 'mode' => 'manual', 'manual' => 'christmas', 'packs' => array( 'christmas' => array( 'mascot_mode' => 'custom' ) ) ) );
+$ok( 'custom_without_picture_falls_back', 'preset' === aceseas_pack( 'christmas' )['mascot_mode'] );
+// Every occasion has a mascot and at least two decorations, and every referenced file exists.
+$missing = array();
+foreach ( aceseas_art() as $id => $a ) {
+	if ( ! file_exists( ACEASEAS_DIR . 'assets/art/' . $a['mascot'] ) ) { $missing[] = $a['mascot']; }
+	foreach ( $a['decor'] as $d ) { if ( ! file_exists( ACEASEAS_DIR . 'assets/art/' . $d['file'] ) ) { $missing[] = $d['file']; } }
+}
+$ok( 'all_art_files_exist', empty( $missing ) );
+if ( $missing ) { $out['missing_art'] = array_values( array_unique( $missing ) ); }
+$ok( 'every_pack_has_art', count( aceseas_art() ) === count( aceseas_presets() ) );
 
 // Admin screen renders for an administrator.
 require_once ABSPATH . 'wp-admin/includes/admin.php';

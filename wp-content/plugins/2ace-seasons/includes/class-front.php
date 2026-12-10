@@ -144,7 +144,19 @@ class ACEASEAS_Front {
 		wp_enqueue_style( 'aceseas', ACEASEAS_URL . 'assets/seasons.css', array(), ACEASEAS_VERSION );
 		wp_enqueue_script( 'aceseas', ACEASEAS_URL . 'assets/seasons.js', array(), ACEASEAS_VERSION, true );
 		$effect = in_array( $p['effect'], array( 'snow', 'confetti', 'leaves', 'hearts' ), true ) ? $p['effect'] : 'none';
-		wp_add_inline_script( 'aceseas', 'window.ACESEAS=' . wp_json_encode( array( 'effect' => $effect, 'accent' => $p['accent'] ) ) . ';', 'before' );
+		$decor = array();
+		if ( ! empty( $p['decor_on'] ) && ! empty( $p['art']['decor'] ) ) {
+			foreach ( $p['art']['decor'] as $item ) {
+				$decor[] = array(
+					'src'  => $item['url'],
+					'side' => $item['side'],
+					'pos'  => $item['pos'],
+					'w'    => (int) $item['w'],
+					'anim' => $item['anim'],
+				);
+			}
+		}
+		wp_add_inline_script( 'aceseas', 'window.ACESEAS=' . wp_json_encode( array( 'effect' => $effect, 'accent' => $p['accent'], 'decor' => $decor ) ) . ';', 'before' );
 	}
 
 	/**
@@ -155,11 +167,17 @@ class ACEASEAS_Front {
 	 */
 	public static function mascot( $url ) {
 		$p = self::current();
-		if ( $p && ! empty( $p['mascot'] ) ) {
+		if ( ! $p ) {
+			return $url;
+		}
+		if ( 'custom' === $p['mascot_mode'] && ! empty( $p['mascot'] ) ) {
 			$u = wp_get_attachment_url( (int) $p['mascot'] );
 			if ( $u ) {
 				return $u;
 			}
+		}
+		if ( 'preset' === $p['mascot_mode'] && ! empty( $p['art']['mascot'] ) ) {
+			return $p['art']['mascot'];
 		}
 		return $url;
 	}

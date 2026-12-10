@@ -153,6 +153,63 @@ function aceseas_presets() {
 }
 
 /**
+ * Built-in artwork per occasion (files in assets/art). Entries whose file is missing are skipped.
+ * decor item: file, side (left | right | both = mirrored on the other side), pos (bottom | top), w = widest it may be in px, anim (bob | sway | '').
+ *
+ * @return array
+ */
+function aceseas_art() {
+	$d = static function ( $file, $side, $pos, $w, $anim = '' ) {
+		return array( 'file' => $file, 'side' => $side, 'pos' => $pos, 'w' => $w, 'anim' => $anim );
+	};
+	$ind = array(
+		'mascot' => 'independence-mascot.webp',
+		'decor'  => array(
+			$d( 'independence-flag.webp', 'both', 'bottom', 210 ),
+			$d( 'independence-hang.webp', 'both', 'top', 280 ),
+		),
+	);
+	return array(
+		'christmas'    => array( 'mascot' => 'christmas-mascot.webp', 'decor' => array( $d( 'christmas-tree.webp', 'left', 'bottom', 230 ), $d( 'christmas-gifts.webp', 'right', 'bottom', 200, 'bob' ), $d( 'christmas-hang.webp', 'both', 'top', 150, 'sway' ) ) ),
+		'halloween'    => array( 'mascot' => 'halloween-mascot.webp', 'decor' => array( $d( 'halloween-skeleton.webp', 'left', 'bottom', 210, 'bob' ), $d( 'halloween-ghostkid.webp', 'right', 'bottom', 190, 'bob' ), $d( 'halloween-hang.webp', 'both', 'top', 120, 'sway' ) ) ),
+		'newyear'      => array( 'mascot' => 'newyear-mascot.webp', 'decor' => array( $d( 'newyear-party.webp', 'left', 'bottom', 190 ), $d( 'newyear-balloons.webp', 'right', 'bottom', 190, 'bob' ), $d( 'newyear-hang.webp', 'both', 'top', 150, 'sway' ) ) ),
+		'independence' => $ind,
+		'constitution' => $ind,
+		'valentine'    => array( 'mascot' => 'valentine-mascot.webp', 'decor' => array( $d( 'valentine-balloons.webp', 'left', 'bottom', 190, 'bob' ), $d( 'valentine-gift.webp', 'right', 'bottom', 180 ), $d( 'valentine-hang.webp', 'both', 'top', 140, 'sway' ) ) ),
+		'easter'       => array( 'mascot' => 'easter-mascot.webp', 'decor' => array( $d( 'easter-basket.webp', 'left', 'bottom', 190 ), $d( 'easter-bunny.webp', 'right', 'bottom', 200, 'bob' ), $d( 'easter-hang.webp', 'both', 'top', 150, 'sway' ) ) ),
+		'mothers'      => array( 'mascot' => 'mothers-mascot.webp', 'decor' => array( $d( 'mothers-bouquet.webp', 'left', 'bottom', 190 ), $d( 'mothers-gift.webp', 'right', 'bottom', 180 ), $d( 'mothers-hang.webp', 'both', 'top', 280 ) ) ),
+		'fathers'      => array( 'mascot' => 'fathers-mascot.webp', 'decor' => array( $d( 'fathers-gift.webp', 'left', 'bottom', 190 ), $d( 'fathers-trophy.webp', 'right', 'bottom', 170 ), $d( 'fathers-hang.webp', 'both', 'top', 280 ) ) ),
+		'blackfriday'  => array( 'mascot' => 'blackfriday-mascot.webp', 'decor' => array( $d( 'blackfriday-bags.webp', 'left', 'bottom', 200 ), $d( 'blackfriday-balloons.webp', 'right', 'bottom', 190, 'bob' ), $d( 'blackfriday-hang.webp', 'both', 'top', 140, 'sway' ) ) ),
+		'cybermonday'  => array( 'mascot' => 'cybermonday-mascot.webp', 'decor' => array( $d( 'cybermonday-laptop.webp', 'left', 'bottom', 220 ), $d( 'cybermonday-orb.webp', 'right', 'bottom', 190, 'bob' ) ) ),
+	);
+}
+
+/**
+ * The built-in art of a pack that really exists on disk.
+ *
+ * @param string $id Pack id.
+ * @return array { mascot: url|'', decor: list with url }
+ */
+function aceseas_art_for( $id ) {
+	$all = aceseas_art();
+	$out = array( 'mascot' => '', 'decor' => array() );
+	if ( ! isset( $all[ $id ] ) ) {
+		return $out;
+	}
+	$dir = ACEASEAS_DIR . 'assets/art/';
+	if ( ! empty( $all[ $id ]['mascot'] ) && file_exists( $dir . $all[ $id ]['mascot'] ) ) {
+		$out['mascot'] = ACEASEAS_URL . 'assets/art/' . $all[ $id ]['mascot'];
+	}
+	foreach ( $all[ $id ]['decor'] as $item ) {
+		if ( file_exists( $dir . $item['file'] ) ) {
+			$item['url']     = ACEASEAS_URL . 'assets/art/' . $item['file'];
+			$out['decor'][] = $item;
+		}
+	}
+	return $out;
+}
+
+/**
  * Settings merged with defaults.
  *
  * @return array
@@ -197,6 +254,17 @@ function aceseas_pack( $id ) {
 	$pack['countdown'] = isset( $mine['countdown'] ) ? (int) $mine['countdown'] : (int) $pack['countdown'];
 	$pack['link']      = isset( $mine['link'] ) ? $mine['link'] : '';
 	$pack['mascot']    = isset( $mine['mascot'] ) ? (int) $mine['mascot'] : 0;
+	$art               = aceseas_art_for( $id );
+	$pack['art']       = $art;
+	$mode              = isset( $mine['mascot_mode'] ) ? $mine['mascot_mode'] : '';
+	if ( ! in_array( $mode, array( 'preset', 'default', 'custom' ), true ) ) {
+		$mode = $pack['mascot'] ? 'custom' : 'preset';
+	}
+	if ( 'custom' === $mode && ! $pack['mascot'] ) {
+		$mode = 'preset';
+	}
+	$pack['mascot_mode'] = $mode;
+	$pack['decor_on']    = isset( $mine['decor_on'] ) ? (bool) $mine['decor_on'] : true;
 	$pack['custom_start'] = isset( $mine['custom_start'] ) ? $mine['custom_start'] : '';
 	$pack['custom_end']   = isset( $mine['custom_end'] ) ? $mine['custom_end'] : '';
 	return $pack;

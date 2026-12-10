@@ -7,3 +7,17 @@
 .aceseas-fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; }
 @media (max-width: 600px) { .aceseas-bar { font-size: 13px; } .aceseas-bar__inner { padding: 8px 12px; } }
 @media print { .aceseas-fx { display: none; } }
+
+/* Edge decorations: fixed in the side margins, never clickable, hidden when there is no room (the script decides). */
+.aceseas-decor { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
+.aceseas-decor__item { position: absolute; height: auto; max-width: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
+.aceseas-decor__item.is-flipped { scale: -1 1; }
+.aceseas-decor__item.is-top { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.2)); }
+@media (max-width: 1399px) { .aceseas-decor { display: none !important; } }
+@media (prefers-reduced-motion: no-preference) {
+	.aceseas-decor__item.is-sway { transform-origin: 50% 0; animation: aceseas-sway 5s ease-in-out infinite alternate; }
+	.aceseas-decor__item.is-bob { animation: aceseas-bob 4.5s ease-in-out infinite; }
+}
+@keyframes aceseas-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+@keyframes aceseas-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media print { .aceseas-decor { display: none; } }

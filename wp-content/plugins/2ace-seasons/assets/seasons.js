@@ -20,6 +20,44 @@
 		}
 	}
 
+	/* Edge decorations: characters and objects in the side margins, only where there is room beside the content. */
+	var items = cfg.decor || [];
+	if (items.length) {
+		var CONTENT = 1240, MIN_SIDE = 110, MARGIN = 10;
+		var layer = document.createElement('div');
+		layer.className = 'aceseas-decor';
+		layer.setAttribute('aria-hidden', 'true');
+		document.body.appendChild(layer);
+		var built = false, rt;
+		var build = function () {
+			var side = (window.innerWidth - (document.documentElement.clientWidth < window.innerWidth ? 15 : 0) - CONTENT) / 2;
+			var room = Math.floor(side - MARGIN * 2);
+			layer.innerHTML = '';
+			layer.style.display = 'none';
+			if (room < MIN_SIDE) { return; }
+			layer.style.display = '';
+			items.forEach(function (it) {
+				var w = Math.min(it.w, room);
+				['left', 'right'].forEach(function (s) {
+					if (it.side !== 'both' && it.side !== s) { return; }
+					var img = new Image();
+					img.src = it.src;
+					img.alt = '';
+					img.decoding = 'async';
+					img.draggable = false;
+					img.style.width = w + 'px';
+					img.style[s] = MARGIN + 'px';
+					img.style[it.pos === 'top' ? 'top' : 'bottom'] = '0';
+					img.className = 'aceseas-decor__item' + (it.anim ? ' is-' + it.anim : '') + (it.side === 'both' && s === 'right' ? ' is-flipped' : '') + (it.pos === 'top' ? ' is-top' : '');
+					layer.appendChild(img);
+				});
+			});
+			built = true;
+		};
+		build();
+		window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 200); });
+	}
+
 	/* Effect: skipped for visitors who asked for less motion. */
 	var effect = cfg.effect;
 	if (!effect || effect === 'none') { return; }

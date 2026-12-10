@@ -28,7 +28,7 @@ class ACEASEAS_Admin {
 		wp_enqueue_media();
 		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_script( 'aceseas-admin', ACEASEAS_URL . 'assets/admin.js', array( 'jquery', 'wp-color-picker' ), ACEASEAS_VERSION, true );
-		wp_add_inline_style( 'wp-color-picker', '.aceseas-pack{background:#fff;border:1px solid #dcdcde;border-radius:8px;margin:0 0 12px;padding:0}.aceseas-pack>summary{cursor:pointer;padding:12px 16px;font-weight:600;display:flex;align-items:center;gap:10px;list-style:none}.aceseas-pack>summary::-webkit-details-marker{display:none}.aceseas-pack[open]>summary{border-bottom:1px solid #dcdcde}.aceseas-pack__body{padding:14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}.aceseas-pack__body .full{grid-column:1/-1}.aceseas-pack label{font-weight:600;display:block;margin-bottom:4px}.aceseas-chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#f0f0f1;color:#50575e}.aceseas-chip.on{background:#d1f0dc;color:#0a5d2b}.aceseas-swatch{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.2)}.aceseas-mascot img{max-height:90px;width:auto;display:block;margin:6px 0;background:#222;border-radius:6px}@media(max-width:900px){.aceseas-pack__body{grid-template-columns:1fr}}' );
+		wp_add_inline_style( 'wp-color-picker', '.aceseas-pack{background:#fff;border:1px solid #dcdcde;border-radius:8px;margin:0 0 12px;padding:0}.aceseas-pack>summary{cursor:pointer;padding:12px 16px;font-weight:600;display:flex;align-items:center;gap:10px;list-style:none}.aceseas-pack>summary::-webkit-details-marker{display:none}.aceseas-pack[open]>summary{border-bottom:1px solid #dcdcde}.aceseas-pack__body{padding:14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}.aceseas-pack__body .full{grid-column:1/-1}.aceseas-pack label{font-weight:600;display:block;margin-bottom:4px}.aceseas-chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#f0f0f1;color:#50575e}.aceseas-chip.on{background:#d1f0dc;color:#0a5d2b}.aceseas-swatch{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.2)}.aceseas-thumbs{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.aceseas-thumbs img{height:84px;width:auto;background:#222;border-radius:6px;padding:4px}.aceseas-mascot img{max-height:90px;width:auto;display:block;margin:6px 0;background:#222;border-radius:6px}@media(max-width:900px){.aceseas-pack__body{grid-template-columns:1fr}}' );
 	}
 
 	/**
@@ -120,7 +120,7 @@ class ACEASEAS_Admin {
 								<input type="text" class="large-text" name="<?php echo esc_attr( $name ); ?>[text]" value="<?php echo esc_attr( $pack['text'] ); ?>"></p>
 							<p><label><?php esc_html_e( 'Banner link (optional)', '2ace-seasons' ); ?></label>
 								<input type="url" class="regular-text" name="<?php echo esc_attr( $name ); ?>[link]" value="<?php echo esc_attr( $pack['link'] ); ?>" placeholder="https://2acetech.pl/sklep/"></p>
-							<p><label><?php esc_html_e( 'Effect', '2ace-seasons' ); ?></label>
+							<p><label><?php esc_html_e( 'Falling effect', '2ace-seasons' ); ?></label>
 								<select name="<?php echo esc_attr( $name ); ?>[effect]">
 									<?php foreach ( $effects as $k => $label ) : ?>
 										<option value="<?php echo esc_attr( $k ); ?>" <?php selected( $pack['effect'], $k ); ?>><?php echo esc_html( $label ); ?></option>
@@ -139,13 +139,28 @@ class ACEASEAS_Admin {
 								<input type="date" name="<?php echo esc_attr( $name ); ?>[custom_start]" value="<?php echo esc_attr( $pack['custom_start'] ); ?>">
 								–
 								<input type="date" name="<?php echo esc_attr( $name ); ?>[custom_end]" value="<?php echo esc_attr( $pack['custom_end'] ); ?>"></p>
+							<div class="full">
+								<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[decor_on]" value="1" <?php checked( $pack['decor_on'] ); ?> <?php disabled( empty( $pack['art']['decor'] ) ); ?>> <?php esc_html_e( 'Characters and decorations at the sides of the page', '2ace-seasons' ); ?></label>
+								<p class="description"><?php esc_html_e( 'Small pictures in the margins beside the content. They never cover the shop and only show on wide screens (about 1550 px and up); laptops and phones do not see them.', '2ace-seasons' ); ?></p>
+								<?php if ( ! empty( $pack['art']['decor'] ) ) : ?>
+									<p class="aceseas-thumbs"><?php foreach ( $pack['art']['decor'] as $item ) : ?><img src="<?php echo esc_url( $item['url'] ); ?>" alt=""><?php endforeach; ?></p>
+								<?php endif; ?>
+							</div>
 							<div class="full aceseas-mascot">
-								<label><?php esc_html_e( 'Footer mascot for this occasion (optional)', '2ace-seasons' ); ?></label>
+								<label><?php esc_html_e( 'Footer mascot', '2ace-seasons' ); ?></label>
+								<p>
+									<label style="display:inline;font-weight:400"><input type="radio" name="<?php echo esc_attr( $name ); ?>[mascot_mode]" value="preset" <?php checked( $pack['mascot_mode'], 'preset' ); ?> <?php disabled( empty( $pack['art']['mascot'] ) ); ?>> <?php esc_html_e( 'Built-in costume', '2ace-seasons' ); ?></label> &nbsp;
+									<label style="display:inline;font-weight:400"><input type="radio" name="<?php echo esc_attr( $name ); ?>[mascot_mode]" value="default" <?php checked( $pack['mascot_mode'], 'default' ); ?>> <?php esc_html_e( 'Normal panda', '2ace-seasons' ); ?></label> &nbsp;
+									<label style="display:inline;font-weight:400"><input type="radio" name="<?php echo esc_attr( $name ); ?>[mascot_mode]" value="custom" <?php checked( $pack['mascot_mode'], 'custom' ); ?>> <?php esc_html_e( 'My own picture', '2ace-seasons' ); ?></label>
+								</p>
+								<?php if ( ! empty( $pack['art']['mascot'] ) ) : ?>
+									<p class="aceseas-thumbs"><img src="<?php echo esc_url( $pack['art']['mascot'] ); ?>" alt=""></p>
+								<?php endif; ?>
 								<input type="hidden" class="aceseas-mascot-id" name="<?php echo esc_attr( $name ); ?>[mascot]" value="<?php echo esc_attr( (string) $pack['mascot'] ); ?>">
 								<span class="aceseas-mascot-preview"><?php if ( $img ) : ?><img src="<?php echo esc_url( $img ); ?>" alt=""><?php endif; ?></span>
-								<button type="button" class="button aceseas-pick"><?php esc_html_e( 'Choose picture', '2ace-seasons' ); ?></button>
+								<button type="button" class="button aceseas-pick"><?php esc_html_e( 'Choose my picture', '2ace-seasons' ); ?></button>
 								<button type="button" class="button-link aceseas-clear"><?php esc_html_e( 'Remove', '2ace-seasons' ); ?></button>
-								<p class="description"><?php esc_html_e( 'Shown in the footer instead of the normal panda while this occasion is on. Use a picture on a transparent or dark background, about 270 × 400 px.', '2ace-seasons' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Shown in the footer while this occasion is on. For your own picture use a transparent or dark background, about 270 × 400 px.', '2ace-seasons' ); ?></p>
 							</div>
 						</div>
 					</details>
@@ -206,6 +221,17 @@ class ACEASEAS_Admin {
 			$mascot = isset( $row['mascot'] ) ? absint( $row['mascot'] ) : 0;
 			if ( $mascot && wp_attachment_is_image( $mascot ) ) {
 				$mine['mascot'] = $mascot;
+			}
+			$mode = isset( $row['mascot_mode'] ) ? sanitize_key( $row['mascot_mode'] ) : 'preset';
+			if ( 'custom' === $mode && empty( $mine['mascot'] ) ) {
+				$mode = 'preset'; // Nothing chosen yet.
+			}
+			if ( in_array( $mode, array( 'default', 'custom' ), true ) ) {
+				$mine['mascot_mode'] = $mode;
+			}
+			$has_decor = ! empty( aceseas_art_for( $id )['decor'] );
+			if ( $has_decor && empty( $row['decor_on'] ) ) {
+				$mine['decor_on'] = 0;
 			}
 			foreach ( array( 'custom_start', 'custom_end' ) as $k ) {
 				$d = isset( $row[ $k ] ) ? sanitize_text_field( $row[ $k ] ) : '';
