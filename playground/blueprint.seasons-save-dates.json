@@ -1,0 +1,10 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "preferredVersions": { "php": "8.3", "wp": "latest" },
+  "login": true,
+  "steps": [
+    { "step": "activateTheme", "themeFolderName": "2acetech" },
+    { "step": "activatePlugin", "pluginPath": "2ace-seasons/2ace-seasons.php" },
+    { "step": "runPHP", "code": "<?php require '/wordpress/wp-load.php'; $GLOBALS['aceseas_case']='dates'; require '/playground/test-seasons-save.php';" }
+  ]
+}

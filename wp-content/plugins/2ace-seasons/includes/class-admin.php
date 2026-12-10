@@ -222,12 +222,12 @@ class ACEASEAS_Admin {
 			if ( $mascot && wp_attachment_is_image( $mascot ) ) {
 				$mine['mascot'] = $mascot;
 			}
-			$mode = isset( $row['mascot_mode'] ) ? sanitize_key( $row['mascot_mode'] ) : 'preset';
-			if ( 'custom' === $mode && empty( $mine['mascot'] ) ) {
-				$mode = 'preset'; // Nothing chosen yet.
+			$mascot_mode = isset( $row['mascot_mode'] ) ? sanitize_key( $row['mascot_mode'] ) : 'preset';
+			if ( 'custom' === $mascot_mode && empty( $mine['mascot'] ) ) {
+				$mascot_mode = 'preset'; // Nothing chosen yet.
 			}
-			if ( in_array( $mode, array( 'default', 'custom' ), true ) ) {
-				$mine['mascot_mode'] = $mode;
+			if ( in_array( $mascot_mode, array( 'default', 'custom' ), true ) ) {
+				$mine['mascot_mode'] = $mascot_mode;
 			}
 			$has_decor = ! empty( aceseas_art_for( $id )['decor'] );
 			if ( $has_decor && empty( $row['decor_on'] ) ) {
