@@ -141,7 +141,7 @@ class ACEASEAS_Admin {
 								<input type="date" name="<?php echo esc_attr( $name ); ?>[custom_end]" value="<?php echo esc_attr( $pack['custom_end'] ); ?>"></p>
 							<div class="full">
 								<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[decor_on]" value="1" <?php checked( $pack['decor_on'] ); ?> <?php disabled( empty( $pack['art']['decor'] ) ); ?>> <?php esc_html_e( 'Characters and decorations at the sides of the page', '2ace-seasons' ); ?></label>
-								<p class="description"><?php esc_html_e( 'Small pictures in the margins beside the content. They never cover the shop and only show on wide screens (about 1550 px and up); laptops and phones do not see them.', '2ace-seasons' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Small pictures in the margins beside the content. They never cover the shop. On wide screens they are full size; on laptops (about 1340 px and up) they are smaller and peek in from the edge; phones and small windows do not show them.', '2ace-seasons' ); ?></p>
 								<?php if ( ! empty( $pack['art']['decor'] ) ) : ?>
 									<p class="aceseas-thumbs"><?php foreach ( $pack['art']['decor'] as $item ) : ?><img src="<?php echo esc_url( $item['url'] ); ?>" alt=""><?php endforeach; ?></p>
 								<?php endif; ?>

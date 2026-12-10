@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       2ACE Seasons
  * Description:       Give the shop a look for each occasion (Black Friday, Cyber Monday, Christmas, New Year, Valentine's, Easter, 3 May, Mother's and Father's Day, 11 November, Halloween). Switch an occasion on by hand or let it turn on and off by its dates: banner strip with countdown, accent colours, snow / confetti / leaves / hearts, and a costume mascot in the footer. Empties the shop cache itself.
- * Version:           1.1.1
+ * Version:           1.1.2
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            2ACE sp. z o.o.
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACEASEAS_VERSION', '1.1.1' );
+define( 'ACEASEAS_VERSION', '1.1.2' );
 define( 'ACEASEAS_FILE', __FILE__ );
 define( 'ACEASEAS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ACEASEAS_URL', plugin_dir_url( __FILE__ ) );

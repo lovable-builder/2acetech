@@ -13,7 +13,7 @@
 .aceseas-decor__item { position: absolute; height: auto; max-width: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
 .aceseas-decor__item.is-flipped { scale: -1 1; }
 .aceseas-decor__item.is-top { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.2)); }
-@media (max-width: 1399px) { .aceseas-decor { display: none !important; } }
+@media (max-width: 1334px) { .aceseas-decor { display: none !important; } }
 @media (prefers-reduced-motion: no-preference) {
 	.aceseas-decor__item.is-sway { transform-origin: 50% 0; animation: aceseas-sway 5s ease-in-out infinite alternate; }
 	.aceseas-decor__item.is-bob { animation: aceseas-bob 4.5s ease-in-out infinite; }

@@ -23,21 +23,23 @@
 	/* Edge decorations: characters and objects in the side margins, only where there is room beside the content. */
 	var items = cfg.decor || [];
 	if (items.length) {
-		var CONTENT = 1240, MIN_SIDE = 110, MARGIN = 10;
+		var CONTENT = 1240, MARGIN = 6, FULL_ROOM = 70, PEEK_W = 84, MIN_SIDE = 40;
 		var layer = document.createElement('div');
 		layer.className = 'aceseas-decor';
 		layer.setAttribute('aria-hidden', 'true');
 		document.body.appendChild(layer);
-		var built = false, rt;
+		var rt;
 		var build = function () {
-			var side = (window.innerWidth - (document.documentElement.clientWidth < window.innerWidth ? 15 : 0) - CONTENT) / 2;
-			var room = Math.floor(side - MARGIN * 2);
+			var scrollbar = window.innerWidth - document.documentElement.clientWidth;
+			var side = (window.innerWidth - scrollbar - CONTENT) / 2; /* free margin on each side of the content */
 			layer.innerHTML = '';
 			layer.style.display = 'none';
-			if (room < MIN_SIDE) { return; }
+			if (side < MIN_SIDE) { return; } /* really narrow screens: nothing */
 			layer.style.display = '';
+			var room = Math.floor(side - MARGIN * 2);
+			var peek = room < FULL_ROOM; /* laptops: smaller pictures that peek in from the edge of the screen */
 			items.forEach(function (it) {
-				var w = Math.min(it.w, room);
+				var w = peek ? Math.min(it.w, PEEK_W) : Math.min(it.w, room);
 				['left', 'right'].forEach(function (s) {
 					if (it.side !== 'both' && it.side !== s) { return; }
 					var img = new Image();
@@ -46,13 +48,12 @@
 					img.decoding = 'async';
 					img.draggable = false;
 					img.style.width = w + 'px';
-					img.style[s] = MARGIN + 'px';
+					img.style[s] = (peek ? -Math.max(0, w - Math.floor(side - 4)) : MARGIN) + 'px'; /* never over the content */
 					img.style[it.pos === 'top' ? 'top' : 'bottom'] = '0';
 					img.className = 'aceseas-decor__item' + (it.anim ? ' is-' + it.anim : '') + (it.side === 'both' && s === 'right' ? ' is-flipped' : '') + (it.pos === 'top' ? ' is-top' : '');
 					layer.appendChild(img);
 				});
 			});
-			built = true;
 		};
 		build();
 		window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 200); });
