@@ -2,6 +2,10 @@
 $out = array();
 $ok = function ( $k, $v ) use ( &$out ) { $out[ $k ] = $v; };
 
+// A fresh install changes nothing until the owner switches it on.
+delete_option( 'aceseas_settings' );
+$ok( 'fresh_install_is_off', 'off' === aceseas_settings()['mode'] && null === aceseas_active( '2026-12-10' ) );
+
 // Date maths.
 $ok( 'easter_2026', aceseas_easter( 2026 ) === '2026-04-05' );
 $ok( 'easter_2025', aceseas_easter( 2025 ) === '2025-04-20' );
@@ -10,7 +14,7 @@ $ok( 'bf_2026', aceseas_black_friday( 2026 ) === '2026-11-27' );
 $ok( 'bf_2025', aceseas_black_friday( 2025 ) === '2025-11-28' );
 
 // Which occasion is on, by date (Automatic).
-delete_option( 'aceseas_settings' );
+update_option( 'aceseas_settings', array( 'mode' => 'auto', 'manual' => '', 'packs' => array() ) );
 $cases = array(
 	'2026-11-25' => 'blackfriday', '2026-11-27' => 'blackfriday', '2026-11-29' => 'blackfriday',
 	'2026-11-30' => 'cybermonday', '2026-12-01' => 'christmas', '2026-12-24' => 'christmas',

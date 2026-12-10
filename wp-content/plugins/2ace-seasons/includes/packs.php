@@ -76,49 +76,49 @@ function aceseas_presets() {
 			'name'    => 'Cyber Monday',
 			'range'   => static function ( $y ) { $b = aceseas_black_friday( $y ); return array( aceseas_shift( $b, 3 ), aceseas_shift( $b, 3 ) ); },
 			'accent'  => '#00a3ff', 'accent_dark' => '#0077c2', 'bar_bg' => '#06121f', 'bar_fg' => '#ffffff',
-			'text'    => 'Cyber Monday: tylko dziś specjalne ceny na elektronikę',
+			'text'    => 'Cyber Monday w 2ACE Tech: sprawdź aktualne oferty',
 			'effect'  => 'none', 'countdown' => 1,
 		),
 		'blackfriday'  => array(
 			'name'    => 'Black Friday',
 			'range'   => static function ( $y ) { $b = aceseas_black_friday( $y ); return array( aceseas_shift( $b, -4 ), aceseas_shift( $b, 2 ) ); },
 			'accent'  => '#f5b400', 'accent_dark' => '#c48f00', 'bar_bg' => '#000000', 'bar_fg' => '#f5b400',
-			'text'    => 'Black Friday: nawet -30% na wybrane produkty',
+			'text'    => 'Black Friday w 2ACE Tech: sprawdź aktualne oferty',
 			'effect'  => 'none', 'countdown' => 1,
 		),
 		'independence' => array(
 			'name'    => 'Independence Day (11 Nov)',
 			'range'   => static function ( $y ) { return array( $y . '-11-06', $y . '-11-11' ); },
 			'accent'  => '#dc143c', 'accent_dark' => '#a50f2d', 'bar_bg' => '#dc143c', 'bar_fg' => '#ffffff',
-			'text'    => 'Biało-czerwono! Wesołego Święta Niepodległości, darmowa dostawa na terenie Polski',
+			'text'    => 'Wesołego Święta Niepodległości!',
 			'effect'  => 'confetti', 'countdown' => 0,
 		),
 		'halloween'    => array(
 			'name'    => 'Halloween',
 			'range'   => static function ( $y ) { return array( $y . '-10-24', $y . '-11-01' ); },
 			'accent'  => '#ff7a00', 'accent_dark' => '#c25d00', 'bar_bg' => '#1a0b2e', 'bar_fg' => '#ff9a33',
-			'text'    => 'Halloween: strasznie dobre ceny!',
+			'text'    => 'Halloween w 2ACE Tech',
 			'effect'  => 'leaves', 'countdown' => 0,
 		),
 		'newyear'      => array(
 			'name'    => 'New Year',
 			'range'   => static function ( $y ) { return array( $y . '-12-27', ( $y + 1 ) . '-01-06' ); },
 			'accent'  => '#d4a017', 'accent_dark' => '#a67c00', 'bar_bg' => '#0b0b0d', 'bar_fg' => '#f5d46b',
-			'text'    => 'Szczęśliwego Nowego Roku! Nowy rok, nowa technologia',
+			'text'    => 'Szczęśliwego Nowego Roku od 2ACE Tech!',
 			'effect'  => 'confetti', 'countdown' => 0,
 		),
 		'christmas'    => array(
 			'name'    => 'Christmas',
 			'range'   => static function ( $y ) { return array( $y . '-12-01', $y . '-12-26' ); },
 			'accent'  => '#d71920', 'accent_dark' => '#a50f15', 'bar_bg' => '#14532d', 'bar_fg' => '#ffffff',
-			'text'    => 'Prezenty na święta: zamów do 20 grudnia, a dotrą przed Wigilią',
+			'text'    => 'Prezenty na święta: sprawdź nasze propozycje',
 			'effect'  => 'snow', 'countdown' => 0,
 		),
 		'valentine'    => array(
 			'name'    => "Valentine's Day",
 			'range'   => static function ( $y ) { return array( $y . '-02-07', $y . '-02-14' ); },
 			'accent'  => '#e11d63', 'accent_dark' => '#b0144b', 'bar_bg' => '#4a0d24', 'bar_fg' => '#ffd1e0',
-			'text'    => 'Walentynki: znajdź idealny prezent',
+			'text'    => 'Walentynki: pomysły na prezent',
 			'effect'  => 'hearts', 'countdown' => 0,
 		),
 		'easter'       => array(
@@ -139,14 +139,14 @@ function aceseas_presets() {
 			'name'    => "Mother's Day",
 			'range'   => static function ( $y ) { return array( $y . '-05-20', $y . '-05-26' ); },
 			'accent'  => '#e11d63', 'accent_dark' => '#b0144b', 'bar_bg' => '#fff0f5', 'bar_fg' => '#9b1043',
-			'text'    => 'Dzień Matki: prezenty, które sprawią radość',
+			'text'    => 'Dzień Matki: pomysły na prezent',
 			'effect'  => 'hearts', 'countdown' => 0,
 		),
 		'fathers'      => array(
 			'name'    => "Father's Day",
 			'range'   => static function ( $y ) { return array( $y . '-06-16', $y . '-06-23' ); },
 			'accent'  => '#1d4ed8', 'accent_dark' => '#1e3a8a', 'bar_bg' => '#0b1530', 'bar_fg' => '#cfe0ff',
-			'text'    => 'Dzień Ojca: technologia, którą tata pokocha',
+			'text'    => 'Dzień Ojca: pomysły na prezent',
 			'effect'  => 'none', 'countdown' => 0,
 		),
 	);
@@ -160,9 +160,9 @@ function aceseas_presets() {
 function aceseas_settings() {
 	$s = get_option( 'aceseas_settings', array() );
 	$s = is_array( $s ) ? $s : array();
-	$s = wp_parse_args( $s, array( 'mode' => 'auto', 'manual' => '', 'packs' => array() ) );
+	$s = wp_parse_args( $s, array( 'mode' => 'off', 'manual' => '', 'packs' => array() ) );
 	if ( ! in_array( $s['mode'], array( 'auto', 'manual', 'off' ), true ) ) {
-		$s['mode'] = 'auto';
+		$s['mode'] = 'off';
 	}
 	if ( ! is_array( $s['packs'] ) ) {
 		$s['packs'] = array();
