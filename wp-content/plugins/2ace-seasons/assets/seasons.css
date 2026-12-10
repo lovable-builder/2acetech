@@ -4,12 +4,12 @@
 .aceseas-bar a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .aceseas-bar__count { font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: 0.02em; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); }
 .aceseas-bar__count:empty { display: none; }
-.aceseas-fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; }
+.aceseas-fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 89; }
 @media (max-width: 600px) { .aceseas-bar { font-size: 13px; } .aceseas-bar__inner { padding: 8px 12px; } }
 @media print { .aceseas-fx { display: none; } }
 
 /* Edge decorations: fixed in the side margins, never clickable, hidden when there is no room (the script decides). */
-.aceseas-decor { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
+.aceseas-decor { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
 .aceseas-decor__item { position: absolute; height: auto; max-width: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
 .aceseas-decor__item.is-flipped { scale: -1 1; }
 .aceseas-decor__item.is-top { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.2)); }
