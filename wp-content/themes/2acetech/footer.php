@@ -22,7 +22,7 @@ $social  = array(
 		<div class="footer__brand">
 			<?php ace_footer_logo(); ?>
 			<?php if ( file_exists( ACE_DIR . '/assets/img/footer-panda.webp' ) ) : ?>
-				<img class="footer__mascot" src="<?php echo esc_url( ACE_URI . '/assets/img/footer-panda.webp' ); ?>" width="131" height="195" alt="" loading="lazy" decoding="async">
+				<img class="footer__mascot" src="<?php echo esc_url( apply_filters( 'ace_footer_mascot_url', ACE_URI . '/assets/img/footer-panda.webp' ) ); ?>" width="131" height="195" alt="" loading="lazy" decoding="async">
 			<?php endif; ?>
 			<p class="footer__tagline"><?php echo esc_html( ace_text( 'ace_footer_tagline' ) ); ?></p>
 
