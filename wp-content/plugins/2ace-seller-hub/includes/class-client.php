@@ -1,0 +1,55 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+/** Calls the 2ACE Bridge API. Returns [ http_status, decoded_body ] or a WP_Error when the network fails. */
+class Ace_Hub_Client {
+	private static function request( string $method, string $path, ?array $body = null, string $key = '' ) {
+		$headers = array( 'Content-Type' => 'application/json', 'X-Bridge-Client' => '2ace-seller-hub/' . ACE_HUB_VERSION );
+		if ( '' !== $key ) {
+			$headers['Authorization'] = 'Bearer ' . $key;
+		}
+		$args = array( 'method' => $method, 'timeout' => 15, 'headers' => $headers, 'redirection' => 0 );
+		if ( null !== $body ) {
+			$args['body'] = wp_json_encode( $body );
+		}
+		$res = wp_remote_request( ACE_HUB_API . $path, $args );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		$data = json_decode( wp_remote_retrieve_body( $res ), true );
+		return array( (int) wp_remote_retrieve_response_code( $res ), is_array( $data ) ? $data : array() );
+	}
+
+	public static function pair( string $code, string $seller_id, string $label ) {
+		return self::request( 'POST', '/pair', array( 'code' => $code, 'external_seller_id' => $seller_id, 'seller_label' => $label ) );
+	}
+
+	public static function connection( string $key ) {
+		return self::request( 'GET', '/connection', null, $key );
+	}
+
+	public static function products( string $key ) {
+		return self::request( 'GET', '/products?limit=200', null, $key );
+	}
+
+	public static function stock( string $key ) {
+		return self::request( 'GET', '/stock?limit=200', null, $key );
+	}
+
+	/** Polish message for an error code of the API. */
+	public static function message( $res ): string {
+		if ( is_wp_error( $res ) ) {
+			return 'Nie można połączyć się z 2ACE. Spróbuj ponownie za chwilę.';
+		}
+		$code = isset( $res[1]['error']['code'] ) ? (string) $res[1]['error']['code'] : '';
+		$map  = array(
+			'invalid_code'      => 'Kod jest nieprawidłowy, wygasł albo został już użyty. Poproś 2ACE o nowy kod.',
+			'validation_failed' => 'Brakuje danych. Spróbuj ponownie.',
+			'unauthorized'      => 'Klucz został unieważniony. Poproś 2ACE o nowy kod i połącz sklep ponownie.',
+			'org_not_active'    => 'Konto klienta w 2ACE nie jest jeszcze aktywne.',
+			'scope_denied'      => 'Ten klucz nie ma dostępu do tych danych.',
+			'rate_limited'      => 'Zbyt wiele prób. Odczekaj minutę.',
+		);
+		return $map[ $code ] ?? 'Coś poszło nie tak po stronie 2ACE. Spróbuj ponownie później.';
+	}
+}
