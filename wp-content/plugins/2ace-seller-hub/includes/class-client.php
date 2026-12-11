@@ -32,8 +32,12 @@ class Ace_Hub_Client {
 		return self::request( 'GET', '/products?limit=200', null, $key );
 	}
 
-	public static function stock( string $key ) {
-		return self::request( 'GET', '/stock?limit=200', null, $key );
+	public static function product( string $key, string $sku ) {
+		return self::request( 'GET', '/products/' . rawurlencode( $sku ), null, $key );
+	}
+
+	public static function stock( string $key, string $sku = '' ) {
+		return self::request( 'GET', '' === $sku ? '/stock?limit=200' : '/stock?skus=' . rawurlencode( $sku ), null, $key );
 	}
 
 	/** Polish message for an error code of the API. */
@@ -48,6 +52,7 @@ class Ace_Hub_Client {
 			'unauthorized'      => 'Klucz został unieważniony. Poproś 2ACE o nowy kod i połącz sklep ponownie.',
 			'org_not_active'    => 'Konto klienta w 2ACE nie jest jeszcze aktywne.',
 			'scope_denied'      => 'Ten klucz nie ma dostępu do tych danych.',
+			'not_found'         => 'Nie znaleziono produktu w 2ACE.',
 			'rate_limited'      => 'Zbyt wiele prób. Odczekaj minutę.',
 		);
 		return $map[ $code ] ?? 'Coś poszło nie tak po stronie 2ACE. Spróbuj ponownie później.';
