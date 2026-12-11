@@ -6,7 +6,6 @@ defined( 'ABSPATH' ) || exit;
  * An existing product with the same SKU (for example a draft made with "Utwórz ofertę") is updated, never duplicated.
  */
 class Ace_Hub_Publisher {
-	const CRON = 'ace_hub_cron';
 	const AUTO = 'ace_hub_auto';
 
 	/** Price rounded up to .99 like the rest of the shop (59.99 stays, 60.00 becomes 60.99). */
@@ -30,7 +29,12 @@ class Ace_Hub_Publisher {
 			return array( 0, array( Ace_Hub_Client::message( $res ) ) );
 		}
 		foreach ( (array) ( $res[1]['items'] ?? array() ) as $it ) {
-			$r = self::publish_one( $key, (array) $it );
+			Ace_Hub_Events::$busy = true; // our own changes are not "edits in the shop"
+			try {
+				$r = self::publish_one( $key, (array) $it );
+			} finally {
+				Ace_Hub_Events::$busy = false;
+			}
 			if ( is_string( $r ) ) {
 				$errors[] = ( $it['sku'] ?? '?' ) . ': ' . $r;
 			} else {
@@ -80,14 +84,11 @@ class Ace_Hub_Publisher {
 			$product->set_category_ids( array( $cat ) );
 		}
 		$tags = array_values( array_filter( array_map( 'sanitize_text_field', (array) ( $it['tags'] ?? array() ) ) ) );
-		Ace_Hub_Events::$busy = true;
 		try {
 			$id = $product->save();
 		} catch ( Exception $e ) {
-			Ace_Hub_Events::$busy = false;
 			return 'nie udało się zapisać: ' . $e->getMessage();
 		}
-		Ace_Hub_Events::$busy = false;
 		if ( ! $id ) {
 			return 'nie udało się zapisać produktu';
 		}
@@ -100,6 +101,7 @@ class Ace_Hub_Publisher {
 		self::photos( $id, $sku, (array) ( $it['photo_urls'] ?? array() ) );
 		update_post_meta( $id, '_ace_hub_sku', $sku );
 		update_post_meta( $id, '_ace_hub_listing', sanitize_text_field( $it['id'] ) );
+		Ace_Hub_Events::remember( (int) $id );
 		$ok = Ace_Hub_Client::listing_published( $key, (string) $it['id'], (string) $id );
 		if ( is_wp_error( $ok ) || 200 !== $ok[0] ) {
 			return 'opublikowano w sklepie, ale 2ACE nie potwierdziło (zostanie ponowione)';
@@ -179,29 +181,6 @@ class Ace_Hub_Publisher {
 		if ( $ids ) {
 			set_post_thumbnail( $post_id, array_shift( $ids ) );
 			update_post_meta( $post_id, '_product_image_gallery', implode( ',', $ids ) );
-		}
-	}
-
-	/* ---- automatic publishing (optional, off by default) ---- */
-
-	public static function schedules( $s ) {
-		$s['ace_hub_5min'] = array( 'interval' => 300, 'display' => 'Co 5 minut (2ACE)' );
-		return $s;
-	}
-
-	public static function cron(): void {
-		if ( get_option( self::AUTO ) ) {
-			self::run();
-		}
-	}
-
-	public static function sync_cron(): void {
-		$on = (bool) get_option( self::AUTO );
-		$ts = wp_next_scheduled( self::CRON );
-		if ( $on && ! $ts ) {
-			wp_schedule_event( time() + 60, 'ace_hub_5min', self::CRON );
-		} elseif ( ! $on && $ts ) {
-			wp_unschedule_event( $ts, self::CRON );
 		}
 	}
 }

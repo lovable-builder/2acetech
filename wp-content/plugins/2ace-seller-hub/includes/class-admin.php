@@ -12,6 +12,9 @@ class Ace_Hub_Admin {
 		add_action( 'admin_post_ace_hub_listing', array( $this, 'listing' ) );
 		add_action( 'admin_post_ace_hub_publish', array( $this, 'publish' ) );
 		add_action( 'admin_post_ace_hub_auto', array( $this, 'auto' ) );
+		add_action( 'admin_post_ace_hub_sync', array( $this, 'sync' ) );
+		add_action( 'admin_post_ace_hub_retry', array( $this, 'retry' ) );
+		add_action( 'admin_post_ace_hub_clear', array( $this, 'clear' ) );
 	}
 
 	public function menu(): void {
@@ -117,8 +120,42 @@ class Ace_Hub_Admin {
 		}
 		check_admin_referer( 'ace_hub_auto' );
 		update_option( Ace_Hub_Publisher::AUTO, empty( $_POST['auto'] ) ? 0 : 1, false );
-		Ace_Hub_Publisher::sync_cron();
 		$this->back( 'success', get_option( Ace_Hub_Publisher::AUTO ) ? 'Automatyczna publikacja włączona (co 5 minut).' : 'Automatyczna publikacja wyłączona.' );
+	}
+
+	public function sync(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( 'Brak uprawnień.' );
+		}
+		check_admin_referer( 'ace_hub_sync' );
+		Ace_Hub_Sync::tick();
+		$this->back( 'success', 'Synchronizacja zakończona (stany magazynowe, zamówienia, wiadomości do 2ACE).' );
+	}
+
+	public function retry(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( 'Brak uprawnień.' );
+		}
+		check_admin_referer( 'ace_hub_retry' );
+		$id = isset( $_POST['order'] ) ? absint( $_POST['order'] ) : 0;
+		$o  = $id ? wc_get_order( $id ) : null;
+		if ( $o ) {
+			$o->delete_meta_data( '_ace_order_error' );
+			$o->save();
+			Ace_Hub_Orders::push( $id );
+			$o = wc_get_order( $id );
+			$this->back( $o && $o->get_meta( '_ace_order_ref' ) ? 'success' : 'error', $o && $o->get_meta( '_ace_order_ref' ) ? 'Zamówienie przekazano do 2ACE.' : 'Nadal nie udało się przekazać zamówienia: ' . (string) ( $o ? $o->get_meta( '_ace_order_error' ) : '' ) );
+		}
+		$this->back( 'error', 'Nie znaleziono zamówienia.' );
+	}
+
+	public function clear(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( 'Brak uprawnień.' );
+		}
+		check_admin_referer( 'ace_hub_clear' );
+		delete_option( Ace_Hub_Orders::PROBLEMS );
+		$this->back( 'success', 'Lista problemów wyczyszczona.' );
 	}
 
 	public function disconnect(): void {
@@ -166,7 +203,9 @@ class Ace_Hub_Admin {
 		if ( Ace_Hub_Events::waiting() ) {
 			printf( '<p style="color:#d93025">Wiadomości do 2ACE czekające na wysłanie: %d (zostaną ponowione automatycznie).</p>', (int) Ace_Hub_Events::waiting() );
 		}
+		$this->problems_box();
 		if ( $ok ) {
+			$this->sync_box();
 			$this->publish_box();
 			$this->stock_table();
 		}
@@ -243,5 +282,30 @@ class Ace_Hub_Admin {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:10px"><input type="hidden" name="action" value="ace_hub_auto">' . wp_nonce_field( 'ace_hub_auto', '_wpnonce', true, false );
 		printf( '<label><input type="checkbox" name="auto" value="1" %s> Publikuj automatycznie co 5 minut</label> ', checked( (bool) get_option( Ace_Hub_Publisher::AUTO ), true, false ) );
 		echo '<button type="submit" class="button">Zapisz</button></form>';
+	}
+
+	/** Orders and messages that need the shop admin's attention. */
+	private function problems_box(): void {
+		$list = Ace_Hub_Orders::problems();
+		if ( ! $list ) {
+			return;
+		}
+		echo '<h2 style="margin-top:24px;color:#d93025">Wymaga uwagi</h2><table class="widefat striped" style="max-width:900px"><tbody>';
+		foreach ( array_slice( $list, 0, 15 ) as $p ) {
+			echo '<tr><td>' . esc_html( wp_date( 'Y-m-d H:i', (int) $p['at'] ) ) . '</td><td><strong>' . esc_html( (string) $p['ref'] ) . '</strong></td><td>' . esc_html( (string) $p['msg'] ) . '</td><td>';
+			if ( 'order' === $p['kind'] && ! empty( $p['order'] ) ) {
+				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="ace_hub_retry"><input type="hidden" name="order" value="' . (int) $p['order'] . '">' . wp_nonce_field( 'ace_hub_retry', '_wpnonce', true, false ) . '<button class="button" type="submit">Spróbuj ponownie</button></form>';
+			}
+			echo '</td></tr>';
+		}
+		echo '</tbody></table><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:8px"><input type="hidden" name="action" value="ace_hub_clear">' . wp_nonce_field( 'ace_hub_clear', '_wpnonce', true, false ) . '<button class="button" type="submit">Wyczyść listę</button></form>';
+	}
+
+	/** When the last synchronisation ran, and a button to run it now. */
+	private function sync_box(): void {
+		$last = (int) get_option( Ace_Hub_Sync::LAST, 0 );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:16px"><input type="hidden" name="action" value="ace_hub_sync">' . wp_nonce_field( 'ace_hub_sync', '_wpnonce', true, false );
+		printf( 'Stany magazynowe i zamówienia synchronizują się automatycznie co 5 minut. Ostatnio: %s. ', $last ? esc_html( wp_date( 'Y-m-d H:i', $last ) ) : 'jeszcze nie' );
+		echo '<button class="button" type="submit">Synchronizuj teraz</button></form>';
 	}
 }

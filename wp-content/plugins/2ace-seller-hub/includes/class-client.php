@@ -52,6 +52,22 @@ class Ace_Hub_Client {
 		return self::request( 'POST', '/listings/' . rawurlencode( $listing_id ) . '/shop-event', array( 'event' => $event, 'note' => $note ), $key );
 	}
 
+	public static function stock_many( string $key, array $skus ) {
+		return self::request( 'GET', '/stock?limit=200&skus=' . rawurlencode( implode( ',', $skus ) ), null, $key );
+	}
+
+	public static function order_create( string $key, string $external_ref, array $ship, array $lines ) {
+		return self::request( 'POST', '/orders', array( 'external_ref' => $external_ref, 'ship' => $ship, 'lines' => $lines ), $key );
+	}
+
+	public static function order_cancel( string $key, string $external_ref ) {
+		return self::request( 'POST', '/orders/' . rawurlencode( $external_ref ) . '/cancel', array(), $key );
+	}
+
+	public static function orders( string $key, array $external_refs ) {
+		return self::request( 'GET', '/orders?external_refs=' . rawurlencode( implode( ',', $external_refs ) ), null, $key );
+	}
+
 	/** Polish message for an error code of the API. */
 	public static function message( $res ): string {
 		if ( is_wp_error( $res ) ) {

@@ -17,6 +17,7 @@ class Ace_Hub_Events {
 		add_action( 'transition_post_status', array( __CLASS__, 'on_status' ), 10, 3 );
 		add_action( 'before_delete_post', array( __CLASS__, 'on_delete' ), 10, 1 );
 		add_action( self::RETRY, array( __CLASS__, 'flush' ) );
+		add_action( 'woocommerce_update_product', array( __CLASS__, 'on_update' ), 20, 1 );
 	}
 
 	private static function listing_of( $post_id ): string {
@@ -48,6 +49,54 @@ class Ace_Hub_Events {
 		$ev = self::event_for( (string) $new, (string) $old );
 		if ( '' !== $id && '' !== $ev ) {
 			self::send( $id, $ev, get_the_title( $post ) );
+		}
+	}
+
+	/** What the shop shows to buyers, as one short fingerprint per field. Stock is left out: 2ACE owns it. */
+	public static function fingerprint( $p ): array {
+		return array(
+			'tytuł'      => md5( (string) $p->get_name() ),
+			'cena'       => md5( $p->get_regular_price() . '|' . $p->get_sale_price() ),
+			'opis'       => md5( (string) $p->get_description() ),
+			'krótki opis' => md5( (string) $p->get_short_description() ),
+			'zdjęcia'    => md5( $p->get_image_id() . '|' . implode( ',', $p->get_gallery_image_ids() ) ),
+			'kategoria'  => md5( implode( ',', $p->get_category_ids() ) ),
+			'tagi'       => md5( implode( ',', $p->get_tag_ids() ) ),
+		);
+	}
+
+	/** Names of the fields that differ between two fingerprints. */
+	public static function changed( array $old, array $new ): array {
+		return array_keys( array_diff_assoc( $new, $old ) );
+	}
+
+	public static function remember( int $post_id ): void {
+		$p = wc_get_product( $post_id );
+		if ( $p ) {
+			update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( self::fingerprint( $p ) ) );
+		}
+	}
+
+	/** Someone edited a published 2ACE product in WordPress: tell 2ACE which fields changed (2ACE flags it for review). */
+	public static function on_update( $post_id ): void {
+		if ( self::$busy ) {
+			return;
+		}
+		$id = self::listing_of( $post_id );
+		$p  = '' !== $id ? wc_get_product( $post_id ) : null;
+		if ( ! $p || 'publish' !== $p->get_status() ) {
+			return;
+		}
+		$old = json_decode( (string) get_post_meta( $post_id, '_ace_hub_fp', true ), true );
+		$new = self::fingerprint( $p );
+		if ( ! is_array( $old ) ) {
+			update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( $new ) ); // no baseline yet: nothing to compare
+			return;
+		}
+		$diff = self::changed( $old, $new );
+		if ( $diff ) {
+			update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( $new ) );
+			self::send( $id, 'edited', 'zmieniono: ' . implode( ', ', $diff ) );
 		}
 	}
 
