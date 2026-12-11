@@ -48,6 +48,10 @@ class Ace_Hub_Client {
 		return self::request( 'POST', '/listings/' . rawurlencode( $listing_id ) . '/published', array( 'external_id' => $external_id ), $key );
 	}
 
+	public static function shop_event( string $key, string $listing_id, string $event, string $note = '' ) {
+		return self::request( 'POST', '/listings/' . rawurlencode( $listing_id ) . '/shop-event', array( 'event' => $event, 'note' => $note ), $key );
+	}
+
 	/** Polish message for an error code of the API. */
 	public static function message( $res ): string {
 		if ( is_wp_error( $res ) ) {

@@ -163,6 +163,9 @@ class Ace_Hub_Admin {
 		printf( '<tr><th>Klucz</th><td><code>%s…</code></td></tr>', esc_html( $conn['key_prefix'] ?? '' ) );
 		printf( '<tr><th>Połączono</th><td>%s</td></tr>', esc_html( wp_date( 'Y-m-d H:i', (int) ( $conn['paired_at'] ?? 0 ) ) ) );
 		echo '</tbody></table>';
+		if ( Ace_Hub_Events::waiting() ) {
+			printf( '<p style="color:#d93025">Wiadomości do 2ACE czekające na wysłanie: %d (zostaną ponowione automatycznie).</p>', (int) Ace_Hub_Events::waiting() );
+		}
 		if ( $ok ) {
 			$this->publish_box();
 			$this->stock_table();

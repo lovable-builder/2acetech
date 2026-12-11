@@ -80,11 +80,14 @@ class Ace_Hub_Publisher {
 			$product->set_category_ids( array( $cat ) );
 		}
 		$tags = array_values( array_filter( array_map( 'sanitize_text_field', (array) ( $it['tags'] ?? array() ) ) ) );
+		Ace_Hub_Events::$busy = true;
 		try {
 			$id = $product->save();
 		} catch ( Exception $e ) {
+			Ace_Hub_Events::$busy = false;
 			return 'nie udało się zapisać: ' . $e->getMessage();
 		}
+		Ace_Hub_Events::$busy = false;
 		if ( ! $id ) {
 			return 'nie udało się zapisać produktu';
 		}
