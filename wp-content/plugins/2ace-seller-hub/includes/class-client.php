@@ -40,6 +40,14 @@ class Ace_Hub_Client {
 		return self::request( 'GET', '' === $sku ? '/stock?limit=200' : '/stock?skus=' . rawurlencode( $sku ), null, $key );
 	}
 
+	public static function listings( string $key ) {
+		return self::request( 'GET', '/listings', null, $key );
+	}
+
+	public static function listing_published( string $key, string $listing_id, string $external_id ) {
+		return self::request( 'POST', '/listings/' . rawurlencode( $listing_id ) . '/published', array( 'external_id' => $external_id ), $key );
+	}
+
 	/** Polish message for an error code of the API. */
 	public static function message( $res ): string {
 		if ( is_wp_error( $res ) ) {

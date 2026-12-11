@@ -10,6 +10,8 @@ class Ace_Hub_Admin {
 		add_action( 'admin_post_ace_hub_pair', array( $this, 'pair' ) );
 		add_action( 'admin_post_ace_hub_disconnect', array( $this, 'disconnect' ) );
 		add_action( 'admin_post_ace_hub_listing', array( $this, 'listing' ) );
+		add_action( 'admin_post_ace_hub_publish', array( $this, 'publish' ) );
+		add_action( 'admin_post_ace_hub_auto', array( $this, 'auto' ) );
 	}
 
 	public function menu(): void {
@@ -97,6 +99,28 @@ class Ace_Hub_Admin {
 		exit;
 	}
 
+	public function publish(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( 'Brak uprawnień.' );
+		}
+		check_admin_referer( 'ace_hub_publish' );
+		list( $done, $errors ) = Ace_Hub_Publisher::run();
+		if ( $errors ) {
+			$this->back( 'error', sprintf( 'Opublikowano: %d. Problemy: %s', $done, implode( ' | ', array_slice( $errors, 0, 3 ) ) ) );
+		}
+		$this->back( 'success', $done ? sprintf( 'Opublikowano ofert: %d.', $done ) : 'Brak ofert gotowych do publikacji.' );
+	}
+
+	public function auto(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( 'Brak uprawnień.' );
+		}
+		check_admin_referer( 'ace_hub_auto' );
+		update_option( Ace_Hub_Publisher::AUTO, empty( $_POST['auto'] ) ? 0 : 1, false );
+		Ace_Hub_Publisher::sync_cron();
+		$this->back( 'success', get_option( Ace_Hub_Publisher::AUTO ) ? 'Automatyczna publikacja włączona (co 5 minut).' : 'Automatyczna publikacja wyłączona.' );
+	}
+
 	public function disconnect(): void {
 		if ( ! current_user_can( self::CAP ) ) {
 			wp_die( 'Brak uprawnień.' );
@@ -140,6 +164,7 @@ class Ace_Hub_Admin {
 		printf( '<tr><th>Połączono</th><td>%s</td></tr>', esc_html( wp_date( 'Y-m-d H:i', (int) ( $conn['paired_at'] ?? 0 ) ) ) );
 		echo '</tbody></table>';
 		if ( $ok ) {
+			$this->publish_box();
 			$this->stock_table();
 		}
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:24px">';
@@ -194,5 +219,26 @@ class Ace_Hub_Admin {
 		}
 		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0"><input type="hidden" name="action" value="ace_hub_listing"><input type="hidden" name="sku" value="' . esc_attr( $sku ) . '">'
 			. wp_nonce_field( 'ace_hub_listing', '_wpnonce', true, false ) . '<button type="submit" class="button button-primary">Utwórz ofertę</button></form>';
+	}
+
+	/** Approved listings waiting to go live, a button to publish them now, and the optional automatic mode. */
+	private function publish_box(): void {
+		$res   = Ace_Hub_Client::listings( Ace_Hub_Vault::key() );
+		$items = ( ! is_wp_error( $res ) && 200 === $res[0] ) ? (array) ( $res[1]['items'] ?? array() ) : array();
+		echo '<h2 style="margin-top:24px">Oferty zatwierdzone przez 2ACE</h2>';
+		if ( ! $items ) {
+			echo '<p>Brak ofert gotowych do publikacji. Oferta pojawi się tu, gdy 2ACE ją zatwierdzi i towar zostanie przyjęty do magazynu.</p>';
+		} else {
+			echo '<ul style="list-style:disc;margin-left:20px">';
+			foreach ( $items as $it ) {
+				printf( '<li><strong>%s</strong> (%s)</li>', esc_html( (string) $it['title'] ), esc_html( (string) $it['sku'] ) );
+			}
+			echo '</ul>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="ace_hub_publish">' . wp_nonce_field( 'ace_hub_publish', '_wpnonce', true, false );
+			echo '<button type="submit" class="button button-primary">Opublikuj teraz</button></form>';
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:10px"><input type="hidden" name="action" value="ace_hub_auto">' . wp_nonce_field( 'ace_hub_auto', '_wpnonce', true, false );
+		printf( '<label><input type="checkbox" name="auto" value="1" %s> Publikuj automatycznie co 5 minut</label> ', checked( (bool) get_option( Ace_Hub_Publisher::AUTO ), true, false ) );
+		echo '<button type="submit" class="button">Zapisz</button></form>';
 	}
 }
