@@ -9,6 +9,7 @@ class Ace_Hub_Admin {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_post_ace_hub_pair', array( $this, 'pair' ) );
 		add_action( 'admin_post_ace_hub_disconnect', array( $this, 'disconnect' ) );
+		add_action( 'admin_post_ace_hub_listing', array( $this, 'listing' ) );
 	}
 
 	public function menu(): void {
@@ -44,6 +45,56 @@ class Ace_Hub_Admin {
 			)
 		);
 		$this->back( 'success', 'Sklep został połączony z 2ACE.' );
+	}
+
+	/** Creates a DRAFT WooCommerce product linked to the 2ACE product by SKU. Price, photos and description are added by the seller. */
+	public function listing(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( 'Brak uprawnień.' );
+		}
+		check_admin_referer( 'ace_hub_listing' );
+		if ( ! class_exists( 'WC_Product_Simple' ) ) {
+			$this->back( 'error', 'WooCommerce nie jest aktywny.' );
+		}
+		$sku = isset( $_POST['sku'] ) ? preg_replace( '/[^0-9A-Za-z._-]/', '', wp_unslash( $_POST['sku'] ) ) : '';
+		if ( '' === $sku ) {
+			$this->back( 'error', 'Brak SKU.' );
+		}
+		if ( wc_get_product_id_by_sku( $sku ) ) {
+			$this->back( 'error', 'Produkt o tym SKU już istnieje w sklepie.' );
+		}
+		$res = Ace_Hub_Client::product( Ace_Hub_Vault::key(), $sku );
+		if ( is_wp_error( $res ) || 200 !== $res[0] || empty( $res[1]['sku'] ) ) {
+			$this->back( 'error', Ace_Hub_Client::message( $res ) );
+		}
+		$it = $res[1];
+		$st = Ace_Hub_Client::stock( Ace_Hub_Vault::key(), $sku );
+		$sellable = ( ! is_wp_error( $st ) && 200 === $st[0] && isset( $st[1]['items'][0]['sellable'] ) ) ? max( 0, (int) $st[1]['items'][0]['sellable'] ) : 0;
+
+		$p = new WC_Product_Simple();
+		$p->set_name( sanitize_text_field( $it['name'] ) );
+		$p->set_sku( $sku );
+		$p->set_status( 'draft' );
+		$p->set_manage_stock( true );
+		$p->set_stock_quantity( $sellable );
+		if ( ! empty( $it['weight_g'] ) ) {
+			$p->set_weight( (string) ( (float) $it['weight_g'] / 1000 ) );
+		}
+		if ( ! empty( $it['length_cm'] ) && ! empty( $it['width_cm'] ) && ! empty( $it['height_cm'] ) ) {
+			$p->set_length( (string) $it['length_cm'] );
+			$p->set_width( (string) $it['width_cm'] );
+			$p->set_height( (string) $it['height_cm'] );
+		}
+		if ( ! empty( $it['gtin'] ) && method_exists( $p, 'set_global_unique_id' ) ) {
+			$p->set_global_unique_id( sanitize_text_field( $it['gtin'] ) );
+		}
+		$id = $p->save();
+		if ( ! $id ) {
+			$this->back( 'error', 'Nie udało się utworzyć oferty.' );
+		}
+		update_post_meta( $id, '_ace_hub_sku', $sku );
+		wp_safe_redirect( get_edit_post_link( $id, 'raw' ) );
+		exit;
 	}
 
 	public function disconnect(): void {
@@ -118,19 +169,30 @@ class Ace_Hub_Admin {
 			return;
 		}
 		echo '<p class="description">Tylko do odczytu. Produkty dodajesz w panelu klienta na 2ace.pl. Do sprzedaży: stan w regałach minus rezerwacje.</p>';
-		echo '<table class="widefat striped"><thead><tr><th>Produkt</th><th>SKU</th><th>GTIN</th><th>Do sprzedaży</th><th>W drodze</th><th>Wymaga uzupełnienia</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><th>Produkt</th><th>SKU</th><th>GTIN</th><th>Do sprzedaży</th><th>W drodze</th><th>Wymaga uzupełnienia</th><th>Oferta w sklepie</th></tr></thead><tbody>';
 		foreach ( $items as $it ) {
 			$st = $by[ $it['sku'] ] ?? array();
 			printf(
-				'<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><strong>%d</strong></td><td>%d</td><td>%s</td></tr>',
+				'<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><strong>%d</strong></td><td>%d</td><td>%s</td><td>%s</td></tr>',
 				esc_html( $it['name'] ),
 				esc_html( $it['sku'] ),
 				esc_html( (string) ( $it['gtin'] ?? '' ) ),
 				(int) ( $st['sellable'] ?? 0 ),
 				(int) ( $st['incoming'] ?? 0 ),
-				empty( $it['ready'] ) ? esc_html( 'wymiary/waga: ' . implode( ', ', (array) $it['missing'] ) ) : '-'
+				empty( $it['ready'] ) ? esc_html( 'wymiary/waga: ' . implode( ', ', (array) $it['missing'] ) ) : '-',
+				$this->listing_cell( (string) $it['sku'] )
 			);
 		}
 		echo '</tbody></table>';
+	}
+
+	/** Link to the existing listing, or a button that creates a draft one. */
+	private function listing_cell( string $sku ): string {
+		$id = function_exists( 'wc_get_product_id_by_sku' ) ? wc_get_product_id_by_sku( $sku ) : 0;
+		if ( $id ) {
+			return '<a href="' . esc_url( get_edit_post_link( $id, 'raw' ) ) . '">Jest w sklepie – edytuj</a>';
+		}
+		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0"><input type="hidden" name="action" value="ace_hub_listing"><input type="hidden" name="sku" value="' . esc_attr( $sku ) . '">'
+			. wp_nonce_field( 'ace_hub_listing', '_wpnonce', true, false ) . '<button type="submit" class="button button-primary">Utwórz ofertę</button></form>';
 	}
 }
