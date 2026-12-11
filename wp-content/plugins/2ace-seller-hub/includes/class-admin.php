@@ -88,10 +88,49 @@ class Ace_Hub_Admin {
 		printf( '<tr><th>Klucz</th><td><code>%s…</code></td></tr>', esc_html( $conn['key_prefix'] ?? '' ) );
 		printf( '<tr><th>Połączono</th><td>%s</td></tr>', esc_html( wp_date( 'Y-m-d H:i', (int) ( $conn['paired_at'] ?? 0 ) ) ) );
 		echo '</tbody></table>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:16px">';
+		if ( $ok ) {
+			$this->stock_table();
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:24px">';
 		echo '<input type="hidden" name="action" value="ace_hub_disconnect">';
 		wp_nonce_field( 'ace_hub_disconnect' );
 		submit_button( 'Rozłącz', 'secondary', 'submit', false );
 		echo '</form></div>';
+	}
+
+	/** Read-only list: the customer's products in the 2ACE warehouse and what can be sold now. */
+	private function stock_table(): void {
+		$key = Ace_Hub_Vault::key();
+		$p   = Ace_Hub_Client::products( $key );
+		$s   = Ace_Hub_Client::stock( $key );
+		echo '<h2 style="margin-top:24px">Produkty i stan w magazynie 2ACE</h2>';
+		if ( is_wp_error( $p ) || 200 !== $p[0] || is_wp_error( $s ) || 200 !== $s[0] ) {
+			echo '<p>' . esc_html( Ace_Hub_Client::message( is_wp_error( $p ) || 200 !== $p[0] ? $p : $s ) ) . '</p>';
+			return;
+		}
+		$by = array();
+		foreach ( (array) ( $s[1]['items'] ?? array() ) as $row ) {
+			$by[ $row['sku'] ] = $row;
+		}
+		$items = (array) ( $p[1]['items'] ?? array() );
+		if ( ! $items ) {
+			echo '<p>Brak produktów. Dodaj produkty w panelu klienta na 2ace.pl.</p>';
+			return;
+		}
+		echo '<p class="description">Tylko do odczytu. Produkty dodajesz w panelu klienta na 2ace.pl. Do sprzedaży: stan w regałach minus rezerwacje.</p>';
+		echo '<table class="widefat striped"><thead><tr><th>Produkt</th><th>SKU</th><th>GTIN</th><th>Do sprzedaży</th><th>W drodze</th><th>Wymaga uzupełnienia</th></tr></thead><tbody>';
+		foreach ( $items as $it ) {
+			$st = $by[ $it['sku'] ] ?? array();
+			printf(
+				'<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><strong>%d</strong></td><td>%d</td><td>%s</td></tr>',
+				esc_html( $it['name'] ),
+				esc_html( $it['sku'] ),
+				esc_html( (string) ( $it['gtin'] ?? '' ) ),
+				(int) ( $st['sellable'] ?? 0 ),
+				(int) ( $st['incoming'] ?? 0 ),
+				empty( $it['ready'] ) ? esc_html( 'wymiary/waga: ' . implode( ', ', (array) $it['missing'] ) ) : '-'
+			);
+		}
+		echo '</tbody></table>';
 	}
 }

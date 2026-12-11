@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       2ACE Seller Hub
- * Description:       Connects this shop to 2ACE fulfilment (2ace.pl) with a one-time pairing code. Step 1: pairing and connection check only. It does not touch products, orders or the storefront.
- * Version:           0.1.0
+ * Description:       Connects this shop to 2ACE fulfilment (2ace.pl) with a one-time pairing code. Pairing, connection check and a read-only list of products and stock from 2ACE. It does not change products, orders or the storefront.
+ * Version:           0.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            2ACE sp. z o.o.
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACE_HUB_VERSION', '0.1.0' );
+define( 'ACE_HUB_VERSION', '0.2.0' );
 if ( ! defined( 'ACE_HUB_API' ) ) {
 	// The Bridge API of 2ACE (contract: docs/bridge/contract.md). Public address, not a secret.
 	define( 'ACE_HUB_API', 'https://hvbcmilcjragrcezwzlo.supabase.co/functions/v1/bridge-api/v1' );

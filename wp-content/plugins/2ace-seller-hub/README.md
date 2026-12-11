@@ -1,4 +1,4 @@
-# 2ACE Seller Hub (step 1: pairing)
+# 2ACE Seller Hub (pairing + read-only products and stock)
 
 Connects the shop to 2ACE fulfilment through the Bridge API (contract: `docs/bridge/contract.md`).
 This version only pairs the shop with a one-time code and shows the connection status. It does not read or change products, orders or anything on the storefront.
