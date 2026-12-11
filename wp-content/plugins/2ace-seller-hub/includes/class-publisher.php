@@ -8,9 +8,9 @@ defined( 'ABSPATH' ) || exit;
 class Ace_Hub_Publisher {
 	const AUTO = 'ace_hub_auto';
 
-	/** Price rounded up to .99 like the rest of the shop (59.99 stays, 60.00 becomes 60.99). */
+	/** The price exactly as approved (no rounding). */
 	public static function price( float $p ): string {
-		return number_format( ceil( $p - 0.99 ) + 0.99, 2, '.', '' );
+		return number_format( $p, 2, '.', '' );
 	}
 
 	/** @return array [ published (int), errors (string[]) ] */
