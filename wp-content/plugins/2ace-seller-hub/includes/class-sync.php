@@ -13,13 +13,15 @@ class Ace_Hub_Sync {
 
 	/** Makes sure the job exists while the shop is connected. */
 	public static function ensure_cron(): void {
-		if ( '' !== Ace_Hub_Vault::key() && ! wp_next_scheduled( self::CRON ) ) {
+		Ace_Hub_Vault::migrate();
+		if ( Ace_Hub_Vault::any() && ! wp_next_scheduled( self::CRON ) ) {
 			wp_schedule_event( time() + 60, 'ace_hub_5min', self::CRON );
 		}
 	}
 
 	public static function tick(): void {
-		if ( '' === Ace_Hub_Vault::key() ) {
+		Ace_Hub_Vault::migrate();
+		if ( ! Ace_Hub_Vault::any() ) {
 			return;
 		}
 		foreach ( array( array( 'Ace_Hub_Events', 'flush' ), array( 'Ace_Hub_Orders', 'retry_pending' ), array( 'Ace_Hub_Orders', 'sync_status' ), array( __CLASS__, 'stock' ) ) as $job ) {
@@ -39,13 +41,20 @@ class Ace_Hub_Sync {
 		update_option( self::LAST, time(), false );
 	}
 
-	/** Sets the shop stock of every 2ACE product to what 2ACE can sell now. @return int number of products changed */
+	/** Sets the shop stock of every 2ACE product to what its seller's 2ACE stock can sell now. @return int number of products changed */
 	public static function stock(): int {
-		$key = Ace_Hub_Vault::key();
-		if ( '' === $key || ! function_exists( 'wc_get_product' ) ) {
+		if ( ! function_exists( 'wc_get_product' ) ) {
 			return 0;
 		}
-		$ids = get_posts( array( 'post_type' => 'product', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'meta_key' => '_ace_hub_sku', 'numberposts' => 200, 'fields' => 'ids' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		$changed = 0;
+		foreach ( Ace_Hub_Vault::keys() as $seller => $key ) {
+			$changed += self::stock_of( (string) $seller, $key );
+		}
+		return $changed;
+	}
+
+	private static function stock_of( string $seller, string $key ): int {
+		$ids = get_posts( array( 'post_type' => 'product', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'meta_key' => '_ace_hub_conn', 'meta_value' => $seller, 'numberposts' => 500, 'fields' => 'ids' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 		$map = array();
 		foreach ( $ids as $id ) {
 			$map[ (string) get_post_meta( $id, '_ace_hub_sku', true ) ] = (int) $id;

@@ -2,9 +2,14 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Shop orders <-> 2ACE warehouse. Only the lines of products that came from a 2ACE listing (meta _ace_hub_sku) go to 2ACE;
- * an order without such a line is never touched. Money never travels: only the delivery address, phone and what to pick.
- * Never auto-refunds: a cancelled or refused order is reported to the shop admin, who decides.
+ * Shop orders <-> 2ACE warehouse, for every connected seller.
+ * Only the lines of products that came from a 2ACE listing (meta _ace_hub_sku) go to 2ACE, each to the seller it belongs to
+ * (meta _ace_hub_conn). An order with products of two sellers becomes two warehouse orders, one per seller, each followed
+ * on its own. An order without 2ACE products is never touched. Money never travels: only the delivery address, phone and
+ * what to pick. Never auto-refunds: a cancelled or refused order is reported to the shop admin, who decides.
+ *
+ * The order keeps one "part" per seller in the meta _ace_parts:
+ *   seller id => { ref, status, open, hold, pending, error, tracking, carrier }
  */
 class Ace_Hub_Orders {
 	const PROBLEMS = 'ace_hub_problems';
@@ -16,28 +21,83 @@ class Ace_Hub_Orders {
 		add_action( 'woocommerce_order_status_refunded', array( __CLASS__, 'cancel' ), 20, 1 );
 	}
 
-	/** The 2ACE SKU of an order line ('' when the product is not a 2ACE product). */
-	private static function sku_of( $item ): string {
+	/** [ seller, sku ] of an order line; [ '', '' ] when the product is not a 2ACE product. */
+	private static function owner_of( $item ): array {
 		if ( ! $item instanceof WC_Order_Item_Product ) {
-			return '';
+			return array( '', '' );
 		}
 		$pid = $item->get_product_id();
-		return $pid ? (string) get_post_meta( $pid, '_ace_hub_sku', true ) : '';
+		$sku = $pid ? (string) get_post_meta( $pid, '_ace_hub_sku', true ) : '';
+		return array( '' !== $sku ? Ace_Hub_Vault::seller_of_product( $pid ) : '', $sku );
 	}
 
-	/** @return array [ lines (sku => qty), all_ours (bool) ] */
-	private static function lines( WC_Order $order ): array {
-		$lines = array();
-		$all   = true;
+	/** @return array [ seller => [ sku => qty ] ], all_ours (bool) */
+	public static function split( WC_Order $order ): array {
+		$by  = array();
+		$all = true;
 		foreach ( $order->get_items() as $item ) {
-			$sku = self::sku_of( $item );
-			if ( '' === $sku ) {
+			list( $seller, $sku ) = self::owner_of( $item );
+			if ( '' === $sku || '' === $seller ) {
 				$all = false;
 				continue;
 			}
-			$lines[ $sku ] = ( $lines[ $sku ] ?? 0 ) + (int) $item->get_quantity();
+			$by[ $seller ][ $sku ] = ( $by[ $seller ][ $sku ] ?? 0 ) + (int) $item->get_quantity();
 		}
-		return array( $lines, $all );
+		return array( $by, $all );
+	}
+
+	/** The per-seller parts of an order. An order sent by version 0.6 (one seller) is read as a part of that seller. */
+	public static function parts( WC_Order $o ): array {
+		$p = $o->get_meta( '_ace_parts' );
+		if ( is_array( $p ) ) {
+			return $p;
+		}
+		$ref = (string) $o->get_meta( '_ace_order_ref' );
+		if ( '' === $ref ) {
+			return array();
+		}
+		$legacy = (string) get_option( 'ace_hub_legacy_seller', 's1' );
+		return array(
+			$legacy => array(
+				'ref'      => $ref,
+				'status'   => (string) $o->get_meta( '_ace_order_status' ),
+				'open'     => '0' !== (string) $o->get_meta( '_ace_open' ),
+				'hold'     => (bool) $o->get_meta( '_ace_hold' ),
+				'tracking' => (string) $o->get_meta( '_ace_tracking' ),
+				'carrier'  => (string) $o->get_meta( '_ace_carrier' ),
+			),
+		);
+	}
+
+	private static function save_parts( WC_Order $o, array $parts ): void {
+		$o->update_meta_data( '_ace_parts', $parts );
+		$open = false;
+		foreach ( $parts as $p ) {
+			$open = $open || ! empty( $p['open'] ) || ! empty( $p['pending'] );
+		}
+		$o->update_meta_data( '_ace_open', $open ? '1' : '0' ); // one flag to find orders that still need following
+		$refs = array_filter( array_map( function ( $p ) { return (string) ( $p['ref'] ?? '' ); }, $parts ) );
+		$o->update_meta_data( '_ace_order_ref', implode( ', ', $refs ) );
+		$pending = array_filter( $parts, function ( $p ) { return ! empty( $p['pending'] ); } );
+		if ( $pending ) {
+			$o->update_meta_data( '_ace_order_pending', '1' );
+		} else {
+			$o->delete_meta_data( '_ace_order_pending' );
+		}
+		$tr = array_filter( array_map( function ( $p ) { return (string) ( $p['tracking'] ?? '' ); }, $parts ) );
+		if ( $tr ) {
+			$o->update_meta_data( '_ace_tracking', implode( ', ', $tr ) );
+		}
+	}
+
+	private static function name( string $seller ): string {
+		$n = (string) ( Ace_Hub_Vault::get( $seller )['org_name'] ?? '' );
+		return '' !== $n ? $n : $seller;
+	}
+
+	/** The reference this shop gives the warehouse. Each seller is a separate 2ACE customer, so the same number is fine for both. */
+	private static function ext( WC_Order $o ): string {
+		return 'WC-' . $o->get_order_number();
 	}
 
 	private static function ship( WC_Order $o ): array {
@@ -58,61 +118,103 @@ class Ace_Hub_Orders {
 		);
 	}
 
-	/** Called when an order is paid. Safe to call again (2ACE ignores a number it already has). */
+	/** Called when an order is paid. Sends each seller's part that is not sent yet. Safe to call again (2ACE ignores a number it already has). */
 	public static function push( $order_id ): void {
 		$order = wc_get_order( $order_id );
-		$key   = Ace_Hub_Vault::key();
-		if ( ! $order || '' === $key || $order->get_meta( '_ace_order_ref' ) ) {
+		if ( ! $order ) {
 			return;
 		}
-		list( $lines, $all ) = self::lines( $order );
-		if ( ! $lines ) {
+		list( $by, $all ) = self::split( $order );
+		if ( ! $by ) {
 			return; // nothing of ours in this order
 		}
-		$ext = 'WC-' . $order->get_order_number();
-		$out = array();
-		foreach ( $lines as $sku => $qty ) {
-			$out[] = array( 'sku' => (string) $sku, 'qty' => $qty );
-		}
-		$res = Ace_Hub_Client::order_create( $key, $ext, self::ship( $order ), $out );
-		if ( is_wp_error( $res ) || $res[0] >= 500 || 429 === $res[0] ) {
-			// 2ACE unreachable: keep the order waiting and try again every 5 minutes for 24 hours.
-			if ( ! $order->get_meta( '_ace_order_pending' ) ) {
-				$order->update_meta_data( '_ace_order_pending', (string) time() );
-				$order->add_order_note( '2ACE: nie udało się jeszcze przekazać zamówienia do magazynu. Ponowimy automatycznie.' );
-				$order->save();
-			} elseif ( time() - (int) $order->get_meta( '_ace_order_pending' ) > self::MAX_AGE ) {
-				$order->delete_meta_data( '_ace_order_pending' );
-				$order->save();
-				self::problem( 'order', $ext, 'Zamówienie opłacone, ale 2ACE nie odpowiada od 24 godzin. Skontaktuj się z 2ACE.', (int) $order->get_id() );
+		$parts = self::parts( $order );
+		$ext   = self::ext( $order );
+		$touch = false;
+		foreach ( $by as $seller => $lines ) {
+			$part = $parts[ $seller ] ?? array();
+			if ( ! empty( $part['ref'] ) || ! empty( $part['error'] ) ) {
+				continue; // already in the warehouse, or refused (the admin retries by hand)
 			}
-			return;
+			$key = Ace_Hub_Vault::key( (string) $seller );
+			if ( '' === $key ) {
+				$part['error'] = 'Sprzedawca nie jest już połączony z 2ACE.';
+				self::problem( 'order', $ext, self::name( (string) $seller ) . ': sprzedawca nie jest już połączony z 2ACE. Wyślij tę część zamówienia inaczej albo zwróć pieniądze.', (int) $order->get_id() );
+				$parts[ $seller ] = $part;
+				$touch            = true;
+				continue;
+			}
+			$out = array();
+			foreach ( $lines as $sku => $qty ) {
+				$out[] = array( 'sku' => (string) $sku, 'qty' => $qty );
+			}
+			$who = self::name( (string) $seller );
+			$res = Ace_Hub_Client::order_create( $key, $ext, self::ship( $order ), $out );
+			$touch = true;
+			if ( is_wp_error( $res ) || $res[0] >= 500 || 429 === $res[0] ) {
+				// 2ACE unreachable: keep this part waiting and try again every 5 minutes for 24 hours.
+				if ( empty( $part['pending'] ) ) {
+					$part['pending'] = time();
+					$order->add_order_note( '2ACE (' . $who . '): nie udało się jeszcze przekazać zamówienia do magazynu. Ponowimy automatycznie.' );
+				} elseif ( time() - (int) $part['pending'] > self::MAX_AGE ) {
+					unset( $part['pending'] );
+					$part['error'] = '2ACE nie odpowiada od 24 godzin.';
+					self::problem( 'order', $ext, $who . ': zamówienie opłacone, ale 2ACE nie odpowiada od 24 godzin. Skontaktuj się z 2ACE.', (int) $order->get_id() );
+				}
+				$parts[ $seller ] = $part;
+				continue;
+			}
+			unset( $part['pending'] );
+			if ( 200 !== $res[0] && 201 !== $res[0] ) {
+				$part['error'] = Ace_Hub_Client::message( $res );
+				$order->add_order_note( '2ACE (' . $who . ') odrzuciło zamówienie: ' . $part['error'] );
+				self::problem( 'order', $ext, $who . ': ' . $part['error'], (int) $order->get_id() );
+				$parts[ $seller ] = $part;
+				continue;
+			}
+			$d              = $res[1];
+			$part['ref']    = (string) ( $d['ref'] ?? '' );
+			$part['status'] = (string) ( $d['status'] ?? 'new' );
+			$part['open']   = true;
+			$order->add_order_note( sprintf( 'Przekazano do magazynu 2ACE: %s (%s).', $who, $part['ref'] ) );
+			if ( 'held' === $part['status'] ) {
+				$part['hold'] = true;
+				$order->add_order_note( '2ACE (' . $who . '): brakuje towaru na stanie, zamówienie czeka. Nie obiecuj klientowi terminu.' );
+				self::problem( 'hold', $ext, $who . ': w magazynie zabrakło towaru dla tego zamówienia (rzadka sytuacja). Anuluj i zwróć pieniądze albo poczekaj na dostawę.', (int) $order->get_id() );
+			}
+			$parts[ $seller ] = $part;
 		}
-		if ( 200 !== $res[0] && 201 !== $res[0] ) {
-			$order->delete_meta_data( '_ace_order_pending' );
-			$order->update_meta_data( '_ace_order_error', Ace_Hub_Client::message( $res ) );
-			$order->add_order_note( '2ACE odrzuciło zamówienie: ' . Ace_Hub_Client::message( $res ) );
+		if ( $touch ) {
+			$order->update_meta_data( '_ace_all_ours', $all ? '1' : '0' );
+			self::save_parts( $order, $parts );
 			$order->save();
-			self::problem( 'order', $ext, Ace_Hub_Client::message( $res ), (int) $order->get_id() );
-			return;
 		}
-		$d = $res[1];
-		$order->delete_meta_data( '_ace_order_pending' );
-		$order->delete_meta_data( '_ace_order_error' );
-		$order->update_meta_data( '_ace_order_ref', (string) ( $d['ref'] ?? '' ) );
-		$order->update_meta_data( '_ace_order_status', (string) ( $d['status'] ?? 'new' ) );
-		$order->update_meta_data( '_ace_all_ours', $all ? '1' : '0' );
-		$order->update_meta_data( '_ace_open', '1' );
-		$order->add_order_note( sprintf( 'Przekazano do magazynu 2ACE (%s).', (string) ( $d['ref'] ?? '' ) ) );
-		if ( 'held' === ( $d['status'] ?? '' ) ) {
-			$order->update_meta_data( '_ace_hold', '1' );
-			$order->add_order_note( '2ACE: brakuje towaru na stanie, zamówienie czeka. Nie obiecuj klientowi terminu.' );
-			self::problem( 'hold', $ext, 'W magazynie zabrakło towaru dla tego zamówienia (rzadka sytuacja). Anuluj i zwróć pieniądze albo poczekaj na dostawę.', (int) $order->get_id() );
-		}
-		$order->save();
 	}
 
-	/** Orders that could not be sent because 2ACE was unreachable. */
+	/** The admin asks to try a refused part again. */
+	public static function retry( int $order_id ): bool {
+		$o = wc_get_order( $order_id );
+		if ( ! $o ) {
+			return false;
+		}
+		$parts = self::parts( $o );
+		foreach ( $parts as $s => $p ) {
+			unset( $parts[ $s ]['error'] );
+		}
+		self::save_parts( $o, $parts );
+		$o->delete_meta_data( '_ace_order_error' );
+		$o->save();
+		self::push( $order_id );
+		$o = wc_get_order( $order_id );
+		foreach ( self::parts( $o ) as $p ) {
+			if ( empty( $p['ref'] ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Orders with a part that could not be sent because 2ACE was unreachable. */
 	public static function retry_pending(): void {
 		$orders = wc_get_orders( array( 'limit' => 50, 'meta_key' => '_ace_order_pending', 'meta_compare' => 'EXISTS', 'return' => 'ids' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 		foreach ( (array) $orders as $id ) {
@@ -120,95 +222,121 @@ class Ace_Hub_Orders {
 		}
 	}
 
-	/** The shop order was cancelled or refunded: tell 2ACE if the goods have not been picked yet. */
+	/** The shop order was cancelled or refunded: tell 2ACE, seller by seller, if the goods have not been picked yet. */
 	public static function cancel( $order_id ): void {
 		$order = wc_get_order( $order_id );
-		$key   = Ace_Hub_Vault::key();
-		if ( ! $order || '' === $key || ! $order->get_meta( '_ace_order_ref' ) || '0' === (string) $order->get_meta( '_ace_open' ) ) {
+		if ( ! $order ) {
 			return;
 		}
-		$ext = 'WC-' . $order->get_order_number();
-		$res = Ace_Hub_Client::order_cancel( $key, $ext );
-		if ( ! is_wp_error( $res ) && 200 === $res[0] ) {
-			$order->update_meta_data( '_ace_open', '0' );
-			$order->update_meta_data( '_ace_order_status', 'cancelled' );
-			$order->add_order_note( '2ACE: zamówienie anulowane w magazynie, towar wrócił na stan.' );
+		$parts = self::parts( $order );
+		$ext   = self::ext( $order );
+		$touch = false;
+		foreach ( $parts as $seller => $p ) {
+			unset( $parts[ $seller ]['pending'] ); // a part not sent yet is simply not sent
+			if ( empty( $p['ref'] ) || empty( $p['open'] ) ) {
+				$touch = $touch || ! empty( $p['pending'] );
+				continue;
+			}
+			$touch = true;
+			$who   = self::name( (string) $seller );
+			$key   = Ace_Hub_Vault::key( (string) $seller );
+			$res   = '' === $key ? new WP_Error( 'gone', 'gone' ) : Ace_Hub_Client::order_cancel( $key, $ext );
+			if ( ! is_wp_error( $res ) && 200 === $res[0] ) {
+				$parts[ $seller ]['open']   = false;
+				$parts[ $seller ]['status'] = 'cancelled';
+				$order->add_order_note( '2ACE (' . $who . '): zamówienie anulowane w magazynie, towar wrócił na stan.' );
+				continue;
+			}
+			$msg = is_wp_error( $res ) ? 'Nie udało się połączyć z 2ACE. Anuluj zamówienie także w magazynie przez 2ACE.' : Ace_Hub_Client::message( $res );
+			if ( ! is_wp_error( $res ) && 'order_not_cancellable' === ( $res[1]['error']['code'] ?? '' ) ) {
+				$msg = 'Magazyn już przygotowuje albo wysłał to zamówienie. Skontaktuj się z 2ACE, jeśli towar ma wrócić.';
+			}
+			$order->add_order_note( '2ACE (' . $who . '): ' . $msg );
+			self::problem( 'cancel', $ext, $who . ': ' . $msg, (int) $order->get_id() );
+		}
+		if ( $touch ) {
+			self::save_parts( $order, $parts );
 			$order->save();
-			return;
 		}
-		$msg = is_wp_error( $res ) ? 'Nie udało się połączyć z 2ACE. Anuluj zamówienie także w magazynie przez 2ACE.' : Ace_Hub_Client::message( $res );
-		if ( ! is_wp_error( $res ) && 'order_not_cancellable' === ( $res[1]['error']['code'] ?? '' ) ) {
-			$msg = 'Magazyn już przygotowuje albo wysłał to zamówienie. Skontaktuj się z 2ACE, jeśli towar ma wrócić.';
-		}
-		$order->add_order_note( '2ACE: ' . $msg );
-		$order->save();
-		self::problem( 'cancel', $ext, $msg, (int) $order->get_id() );
 	}
 
-	/** Pulls status and tracking for open orders (every 5 minutes). */
+	/** Pulls status and tracking for open orders (every 5 minutes), one call per seller. */
 	public static function sync_status(): void {
-		$key = Ace_Hub_Vault::key();
-		if ( '' === $key ) {
-			return;
-		}
-		$orders = wc_get_orders( array( 'limit' => 100, 'meta_key' => '_ace_open', 'meta_value' => '1' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		$orders = wc_get_orders( array( 'limit' => 200, 'meta_key' => '_ace_open', 'meta_value' => '1' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 		if ( ! $orders ) {
 			return;
 		}
-		$map = array();
+		$want = array(); // seller => [ ext => order ]
 		foreach ( $orders as $o ) {
-			$map[ 'WC-' . $o->get_order_number() ] = $o;
+			foreach ( self::parts( $o ) as $seller => $p ) {
+				if ( ! empty( $p['ref'] ) && ! empty( $p['open'] ) ) {
+					$want[ $seller ][ self::ext( $o ) ] = $o;
+				}
+			}
 		}
-		$res = Ace_Hub_Client::orders( $key, array_keys( $map ) );
-		if ( is_wp_error( $res ) || 200 !== $res[0] ) {
-			return;
-		}
-		foreach ( (array) ( $res[1]['items'] ?? array() ) as $it ) {
-			$o = $map[ $it['external_ref'] ?? '' ] ?? null;
-			if ( $o ) {
-				self::apply( $o, (array) $it );
+		foreach ( $want as $seller => $map ) {
+			$key = Ace_Hub_Vault::key( (string) $seller );
+			if ( '' === $key ) {
+				continue;
+			}
+			$res = Ace_Hub_Client::orders( $key, array_keys( $map ) );
+			if ( is_wp_error( $res ) || 200 !== $res[0] ) {
+				continue;
+			}
+			foreach ( (array) ( $res[1]['items'] ?? array() ) as $it ) {
+				$o = $map[ $it['external_ref'] ?? '' ] ?? null;
+				if ( $o ) {
+					self::apply( wc_get_order( $o->get_id() ), (string) $seller, (array) $it );
+				}
 			}
 		}
 	}
 
-	private static function apply( WC_Order $o, array $it ): void {
-		$st  = (string) ( $it['status'] ?? '' );
-		$old = (string) $o->get_meta( '_ace_order_status' );
-		if ( $st === $old ) {
+	private static function apply( WC_Order $o, string $seller, array $it ): void {
+		$parts = self::parts( $o );
+		$p     = $parts[ $seller ] ?? array();
+		$st    = (string) ( $it['status'] ?? '' );
+		if ( '' === $st || $st === (string) ( $p['status'] ?? '' ) ) {
 			return;
 		}
-		$o->update_meta_data( '_ace_order_status', $st );
-		$ext = 'WC-' . $o->get_order_number();
-		if ( 'held' === $st && ! $o->get_meta( '_ace_hold' ) ) {
-			$o->update_meta_data( '_ace_hold', '1' );
-			self::problem( 'hold', $ext, 'W magazynie zabrakło towaru dla tego zamówienia. Anuluj i zwróć pieniądze albo poczekaj na dostawę.', (int) $o->get_id() );
-		} elseif ( in_array( $st, array( 'new', 'allocated' ), true ) && $o->get_meta( '_ace_hold' ) ) {
-			$o->delete_meta_data( '_ace_hold' );
-			$o->add_order_note( '2ACE: towar jest już dostępny, zamówienie wróciło do realizacji.' );
+		$p['status'] = $st;
+		$ext         = self::ext( $o );
+		$who         = self::name( $seller );
+		if ( 'held' === $st && empty( $p['hold'] ) ) {
+			$p['hold'] = true;
+			self::problem( 'hold', $ext, $who . ': w magazynie zabrakło towaru dla tego zamówienia. Anuluj i zwróć pieniądze albo poczekaj na dostawę.', (int) $o->get_id() );
+		} elseif ( in_array( $st, array( 'new', 'allocated' ), true ) && ! empty( $p['hold'] ) ) {
+			$p['hold'] = false;
+			$o->add_order_note( '2ACE (' . $who . '): towar jest już dostępny, zamówienie wróciło do realizacji.' );
 		}
 		if ( in_array( $st, array( 'picking', 'packed' ), true ) ) {
-			$o->add_order_note( 'Magazyn 2ACE przygotowuje zamówienie do wysyłki.' );
+			$o->add_order_note( 'Magazyn 2ACE przygotowuje zamówienie do wysyłki (' . $who . ').' );
 		}
 		if ( 'cancelled' === $st ) {
-			$o->update_meta_data( '_ace_open', '0' );
-			$o->update_meta_data( '_ace_cancelled', '1' );
-			$o->add_order_note( '2ACE anulowało zamówienie w magazynie. Zwrot pieniędzy to decyzja sklepu: nic nie zwrócono automatycznie.' );
-			self::problem( 'cancel', $ext, '2ACE anulowało to zamówienie w magazynie. Sprawdź i zdecyduj o zwrocie.', (int) $o->get_id() );
+			$p['open'] = false;
+			$o->add_order_note( '2ACE (' . $who . ') anulowało zamówienie w magazynie. Zwrot pieniędzy to decyzja sklepu: nic nie zwrócono automatycznie.' );
+			self::problem( 'cancel', $ext, $who . ': 2ACE anulowało to zamówienie w magazynie. Sprawdź i zdecyduj o zwrocie.', (int) $o->get_id() );
 		}
 		if ( 'shipped' === $st ) {
-			$sh = (array) ( $it['shipment'] ?? array() );
-			$tr = implode( ', ', array_map( 'sanitize_text_field', (array) ( $sh['tracking_numbers'] ?? array() ) ) );
-			$o->update_meta_data( '_ace_open', '0' );
-			$o->update_meta_data( '_ace_tracking', $tr );
-			$o->update_meta_data( '_ace_carrier', sanitize_text_field( (string) ( $sh['carrier'] ?? '' ) ) );
-			$o->add_order_note( sprintf( 'Wysłane z magazynu 2ACE. Przewoźnik: %s. Numer przesyłki: %s.', (string) ( $sh['carrier'] ?? '-' ), '' !== $tr ? $tr : '-' ) );
-			$o->save();
-			if ( '1' === (string) $o->get_meta( '_ace_all_ours' ) && $o->has_status( 'processing' ) ) {
-				$o->update_status( 'completed', 'Zamówienie wysłane z magazynu 2ACE.' ); // customer gets the shop's normal "completed" e-mail
-			}
-			return;
+			$sh            = (array) ( $it['shipment'] ?? array() );
+			$tr            = implode( ', ', array_map( 'sanitize_text_field', (array) ( $sh['tracking_numbers'] ?? array() ) ) );
+			$p['open']     = false;
+			$p['tracking'] = $tr;
+			$p['carrier']  = sanitize_text_field( (string) ( $sh['carrier'] ?? '' ) );
+			$o->add_order_note( sprintf( 'Wysłane z magazynu 2ACE (%s). Przewoźnik: %s. Numer przesyłki: %s.', $who, (string) ( $sh['carrier'] ?? '-' ), '' !== $tr ? $tr : '-' ) );
 		}
+		$parts[ $seller ] = $p;
+		self::save_parts( $o, $parts );
 		$o->save();
+		// The whole order is done when every product in it is a 2ACE product and every seller's part has shipped.
+		if ( 'shipped' === $st && '1' === (string) $o->get_meta( '_ace_all_ours' ) && $o->has_status( 'processing' ) ) {
+			foreach ( $parts as $x ) {
+				if ( 'shipped' !== ( $x['status'] ?? '' ) ) {
+					return;
+				}
+			}
+			$o->update_status( 'completed', 'Zamówienie wysłane z magazynu 2ACE.' ); // customer gets the shop's normal "completed" e-mail
+		}
 	}
 
 	/** A list of things the shop admin must look at (shown on the 2ACE Fulfilment page) plus an e-mail. */

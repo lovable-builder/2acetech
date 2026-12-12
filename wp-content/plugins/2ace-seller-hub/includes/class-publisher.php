@@ -13,25 +13,39 @@ class Ace_Hub_Publisher {
 		return number_format( $p, 2, '.', '' );
 	}
 
-	/** @return array [ published (int), errors (string[]) ] */
+	/** Publishes the approved listings of every connected seller. @return array [ published (int), errors (string[]) ] */
 	public static function run(): array {
-		$done   = 0;
-		$errors = array();
 		if ( ! class_exists( 'WC_Product_Simple' ) ) {
 			return array( 0, array( 'WooCommerce nie jest aktywny.' ) );
 		}
-		$key = Ace_Hub_Vault::key();
-		if ( '' === $key ) {
-			return array( 0, array( 'Sklep nie jest połączony z 2ACE.' ) );
+		$keys = Ace_Hub_Vault::keys();
+		if ( ! $keys ) {
+			return array( 0, array( 'Żaden sprzedawca nie jest połączony z 2ACE.' ) );
 		}
-		$res = Ace_Hub_Client::listings( $key );
+		$done   = 0;
+		$errors = array();
+		foreach ( $keys as $seller => $key ) {
+			list( $d, $e ) = self::run_seller( (string) $seller, $key );
+			$done += $d;
+			$name  = (string) ( Ace_Hub_Vault::get( (string) $seller )['org_name'] ?? $seller );
+			foreach ( $e as $x ) {
+				$errors[] = $name . ': ' . $x;
+			}
+		}
+		return array( $done, $errors );
+	}
+
+	private static function run_seller( string $seller, string $key ): array {
+		$done   = 0;
+		$errors = array();
+		$res    = Ace_Hub_Client::listings( $key );
 		if ( is_wp_error( $res ) || 200 !== $res[0] ) {
 			return array( 0, array( Ace_Hub_Client::message( $res ) ) );
 		}
 		foreach ( (array) ( $res[1]['items'] ?? array() ) as $it ) {
 			Ace_Hub_Events::$busy = true; // our own changes are not "edits in the shop"
 			try {
-				$r = self::publish_one( $key, (array) $it );
+				$r = self::publish_one( $seller, $key, (array) $it );
 			} finally {
 				Ace_Hub_Events::$busy = false;
 			}
@@ -45,12 +59,19 @@ class Ace_Hub_Publisher {
 	}
 
 	/** @return int|string Product id, or an error text. */
-	private static function publish_one( string $key, array $it ) {
+	private static function publish_one( string $seller, string $key, array $it ) {
 		$sku = (string) ( $it['sku'] ?? '' );
 		if ( '' === $sku || empty( $it['id'] ) || empty( $it['title'] ) ) {
 			return 'niepełne dane oferty';
 		}
 		$existing = wc_get_product_id_by_sku( $sku );
+		$owner    = $existing ? Ace_Hub_Vault::seller_of_product( $existing ) : '';
+		if ( $existing && '' !== $owner && $owner !== $seller ) {
+			return 'ten SKU ma już produkt innego sprzedawcy w sklepie; zmień SKU w 2ACE';
+		}
+		if ( $existing && '' === $owner && get_post_meta( $existing, '_ace_hub_sku', true ) === '' ) {
+			return 'w sklepie jest już inny produkt z tym SKU (nie z 2ACE); zmień SKU w 2ACE albo w sklepie';
+		}
 		$product  = $existing ? wc_get_product( $existing ) : new WC_Product_Simple();
 		if ( ! $product || ! $product->is_type( 'simple' ) ) {
 			return 'produkt o tym SKU nie jest prostym produktem';
@@ -100,6 +121,7 @@ class Ace_Hub_Publisher {
 		}
 		self::photos( $id, $sku, (array) ( $it['photo_urls'] ?? array() ) );
 		update_post_meta( $id, '_ace_hub_sku', $sku );
+		update_post_meta( $id, '_ace_hub_conn', $seller );
 		update_post_meta( $id, '_ace_hub_listing', sanitize_text_field( $it['id'] ) );
 		Ace_Hub_Events::remember( (int) $id );
 		$ok = Ace_Hub_Client::listing_published( $key, (string) $it['id'], (string) $id );

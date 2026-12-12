@@ -1,7 +1,7 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-/** WooCommerce > 2ACE Fulfilment: enter the pairing code, see the connection, disconnect. Administrators only. */
+/** WooCommerce > 2ACE Fulfilment: the sellers connected to this shop (add one with a pairing code, look at one, disconnect one). Administrators only. */
 class Ace_Hub_Admin {
 	const CAP = 'manage_woocommerce';
 
@@ -21,10 +21,16 @@ class Ace_Hub_Admin {
 		add_submenu_page( 'woocommerce', '2ACE Fulfilment', '2ACE Fulfilment', self::CAP, 'ace-hub', array( $this, 'page' ) );
 	}
 
-	private function back( string $kind, string $msg ): void {
+	private function back( string $kind, string $msg, string $seller = '' ): void {
 		set_transient( 'ace_hub_notice_' . get_current_user_id(), array( $kind, $msg ), 60 );
-		wp_safe_redirect( admin_url( 'admin.php?page=ace-hub' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=ace-hub' . ( '' !== $seller ? '&seller=' . rawurlencode( $seller ) : '' ) ) );
 		exit;
+	}
+
+	/** The seller id posted by a form, only if it is a connected seller. */
+	private function posted_seller(): string {
+		$s = isset( $_POST['seller'] ) ? sanitize_key( wp_unslash( $_POST['seller'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked by the caller
+		return Ace_Hub_Vault::get( $s ) ? $s : '';
 	}
 
 	public function pair(): void {
@@ -36,20 +42,29 @@ class Ace_Hub_Admin {
 		if ( 12 !== strlen( $code ) ) {
 			$this->back( 'error', 'Kod ma 12 znaków (np. ABCD-EFGH-JKMN).' );
 		}
-		$res = Ace_Hub_Client::pair( $code, (string) get_current_user_id(), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		$sid = Ace_Hub_Vault::new_seller_id(); // every seller gets its own id: 2ACE refuses the same id twice
+		$res = Ace_Hub_Client::pair( $code, $sid, wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
 		if ( is_wp_error( $res ) || 200 !== $res[0] || empty( $res[1]['api_key'] ) ) {
 			$this->back( 'error', Ace_Hub_Client::message( $res ) );
 		}
-		Ace_Hub_Vault::save(
+		$cid = (string) ( $res[1]['connection_id'] ?? '' );
+		foreach ( Ace_Hub_Vault::all() as $c ) {
+			if ( '' !== $cid && $cid === (string) ( $c['connection_id'] ?? '' ) ) {
+				$this->back( 'error', 'Ten sprzedawca jest już połączony.' );
+			}
+		}
+		$id = Ace_Hub_Vault::add(
 			(string) $res[1]['api_key'],
 			array(
-				'connection_id' => (string) ( $res[1]['connection_id'] ?? '' ),
+				'connection_id' => $cid,
+				'seller_id'     => $sid,
 				'org_name'      => (string) ( $res[1]['org']['name'] ?? '' ),
 				'fulfil_mode'   => (string) ( $res[1]['fulfil_mode'] ?? '' ),
 				'key_prefix'    => substr( (string) $res[1]['api_key'], 0, 20 ),
 			)
 		);
-		$this->back( 'success', 'Sklep został połączony z 2ACE.' );
+		Ace_Hub_Sync::ensure_cron();
+		$this->back( 'success', sprintf( 'Dodano sprzedawcę: %s.', (string) ( $res[1]['org']['name'] ?? '' ) ), $id );
 	}
 
 	/** Creates a DRAFT WooCommerce product linked to the 2ACE product by SKU. Price, photos and description are added by the seller. */
@@ -61,19 +76,21 @@ class Ace_Hub_Admin {
 		if ( ! class_exists( 'WC_Product_Simple' ) ) {
 			$this->back( 'error', 'WooCommerce nie jest aktywny.' );
 		}
-		$sku = isset( $_POST['sku'] ) ? preg_replace( '/[^0-9A-Za-z._-]/', '', wp_unslash( $_POST['sku'] ) ) : '';
-		if ( '' === $sku ) {
-			$this->back( 'error', 'Brak SKU.' );
+		$seller = $this->posted_seller();
+		$sku    = isset( $_POST['sku'] ) ? preg_replace( '/[^0-9A-Za-z._-]/', '', wp_unslash( $_POST['sku'] ) ) : '';
+		if ( '' === $seller || '' === $sku ) {
+			$this->back( 'error', 'Brak sprzedawcy albo SKU.' );
 		}
 		if ( wc_get_product_id_by_sku( $sku ) ) {
-			$this->back( 'error', 'Produkt o tym SKU już istnieje w sklepie.' );
+			$this->back( 'error', 'Produkt o tym SKU już istnieje w sklepie (może należeć do innego sprzedawcy).', $seller );
 		}
-		$res = Ace_Hub_Client::product( Ace_Hub_Vault::key(), $sku );
+		$key = Ace_Hub_Vault::key( $seller );
+		$res = Ace_Hub_Client::product( $key, $sku );
 		if ( is_wp_error( $res ) || 200 !== $res[0] || empty( $res[1]['sku'] ) ) {
-			$this->back( 'error', Ace_Hub_Client::message( $res ) );
+			$this->back( 'error', Ace_Hub_Client::message( $res ), $seller );
 		}
 		$it = $res[1];
-		$st = Ace_Hub_Client::stock( Ace_Hub_Vault::key(), $sku );
+		$st = Ace_Hub_Client::stock( $key, $sku );
 		$sellable = ( ! is_wp_error( $st ) && 200 === $st[0] && isset( $st[1]['items'][0]['sellable'] ) ) ? max( 0, (int) $st[1]['items'][0]['sellable'] ) : 0;
 
 		$p = new WC_Product_Simple();
@@ -98,6 +115,7 @@ class Ace_Hub_Admin {
 			$this->back( 'error', 'Nie udało się utworzyć oferty.' );
 		}
 		update_post_meta( $id, '_ace_hub_sku', $sku );
+		update_post_meta( $id, '_ace_hub_conn', $seller );
 		wp_safe_redirect( get_edit_post_link( $id, 'raw' ) );
 		exit;
 	}
@@ -138,15 +156,11 @@ class Ace_Hub_Admin {
 		}
 		check_admin_referer( 'ace_hub_retry' );
 		$id = isset( $_POST['order'] ) ? absint( $_POST['order'] ) : 0;
-		$o  = $id ? wc_get_order( $id ) : null;
-		if ( $o ) {
-			$o->delete_meta_data( '_ace_order_error' );
-			$o->save();
-			Ace_Hub_Orders::push( $id );
-			$o = wc_get_order( $id );
-			$this->back( $o && $o->get_meta( '_ace_order_ref' ) ? 'success' : 'error', $o && $o->get_meta( '_ace_order_ref' ) ? 'Zamówienie przekazano do 2ACE.' : 'Nadal nie udało się przekazać zamówienia: ' . (string) ( $o ? $o->get_meta( '_ace_order_error' ) : '' ) );
+		if ( ! $id || ! wc_get_order( $id ) ) {
+			$this->back( 'error', 'Nie znaleziono zamówienia.' );
 		}
-		$this->back( 'error', 'Nie znaleziono zamówienia.' );
+		$ok = Ace_Hub_Orders::retry( $id );
+		$this->back( $ok ? 'success' : 'error', $ok ? 'Zamówienie przekazano do 2ACE.' : 'Nadal nie udało się przekazać całego zamówienia. Szczegóły są w notatkach zamówienia.' );
 	}
 
 	public function clear(): void {
@@ -163,62 +177,107 @@ class Ace_Hub_Admin {
 			wp_die( 'Brak uprawnień.' );
 		}
 		check_admin_referer( 'ace_hub_disconnect' );
-		Ace_Hub_Vault::forget();
-		$this->back( 'success', 'Rozłączono. Aby połączyć ponownie, poproś 2ACE o nowy kod.' );
+		$seller = $this->posted_seller();
+		if ( '' === $seller ) {
+			$this->back( 'error', 'Nie znaleziono sprzedawcy.' );
+		}
+		$name = (string) ( Ace_Hub_Vault::get( $seller )['org_name'] ?? $seller );
+		Ace_Hub_Vault::forget( $seller );
+		$this->back( 'success', sprintf( 'Rozłączono sprzedawcę %s. Jego produkty zostały w sklepie bez stanu (nie da się ich kupić). Poproś 2ACE o unieważnienie połączenia.', $name ) );
 	}
 
 	public function page(): void {
 		if ( ! current_user_can( self::CAP ) ) {
 			wp_die( 'Brak uprawnień.' );
 		}
-		$conn   = Ace_Hub_Vault::get();
+		Ace_Hub_Vault::migrate();
 		$notice = get_transient( 'ace_hub_notice_' . get_current_user_id() );
 		delete_transient( 'ace_hub_notice_' . get_current_user_id() );
+		$seller = isset( $_GET['seller'] ) ? sanitize_key( wp_unslash( $_GET['seller'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view
 		echo '<div class="wrap"><h1>2ACE Fulfilment</h1>';
 		if ( is_array( $notice ) ) {
 			printf( '<div class="notice notice-%s"><p>%s</p></div>', esc_attr( $notice[0] ), esc_html( $notice[1] ) );
 		}
-		if ( empty( $conn['key'] ) ) {
-			echo '<p>Połącz sklep z magazynem 2ACE. Kod otrzymasz od 2ACE; jest ważny 72 godziny i działa jeden raz.</p>';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-			echo '<input type="hidden" name="action" value="ace_hub_pair">';
-			wp_nonce_field( 'ace_hub_pair' );
-			echo '<p><input type="text" name="code" class="regular-text code" placeholder="ABCD-EFGH-JKMN" autocomplete="off" required maxlength="20"> ';
-			submit_button( 'Połącz', 'primary', 'submit', false );
-			echo '</p></form></div>';
+		if ( '' !== $seller && Ace_Hub_Vault::get( $seller ) ) {
+			$this->seller_page( $seller );
+		} else {
+			$this->sellers_page();
+		}
+		echo '</div>';
+	}
+
+	/** The list of sellers, the form to add one, and what concerns all of them (problems, sync, publishing). */
+	private function sellers_page(): void {
+		$all = Ace_Hub_Vault::all();
+		echo '<h2>Sprzedawcy</h2>';
+		if ( ! $all ) {
+			echo '<p>Żaden sprzedawca nie jest jeszcze połączony. Każdy sprzedawca to osobny klient 2ACE z własnym kodem.</p>';
+		} else {
+			echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Sprzedawca (klient 2ACE)</th><th>Status</th><th>Produkty w sklepie</th><th>Połączono</th><th></th></tr></thead><tbody>';
+			foreach ( $all as $id => $c ) {
+				$live = Ace_Hub_Client::connection( Ace_Hub_Vault::key( (string) $id ) );
+				$ok   = ! is_wp_error( $live ) && 200 === $live[0];
+				$n    = count( get_posts( array( 'post_type' => 'product', 'post_status' => 'any', 'meta_key' => '_ace_hub_conn', 'meta_value' => (string) $id, 'numberposts' => -1, 'fields' => 'ids' ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				printf(
+					'<tr><td><strong>%s</strong></td><td>%s</td><td>%d</td><td>%s</td><td><a class="button" href="%s">Otwórz</a></td></tr>',
+					esc_html( (string) ( $c['org_name'] ?? $id ) ),
+					$ok ? '<span style="color:#1a7f37;font-weight:600">Połączono</span>' : '<span style="color:#d93025;font-weight:600">' . esc_html( Ace_Hub_Client::message( $live ) ) . '</span>',
+					(int) $n,
+					esc_html( wp_date( 'Y-m-d H:i', (int) ( $c['paired_at'] ?? 0 ) ) ),
+					esc_url( admin_url( 'admin.php?page=ace-hub&seller=' . rawurlencode( (string) $id ) ) )
+				);
+			}
+			echo '</tbody></table>';
+		}
+		echo '<h2 style="margin-top:24px">Dodaj sprzedawcę</h2>';
+		echo '<p>Kod parowania otrzymasz od 2ACE (Admin → Shop link) dla konkretnego klienta. Jest ważny 72 godziny i działa jeden raz.</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="ace_hub_pair">';
+		wp_nonce_field( 'ace_hub_pair' );
+		echo '<p><input type="text" name="code" class="regular-text code" placeholder="ABCD-EFGH-JKMN" autocomplete="off" required maxlength="20"> ';
+		submit_button( 'Połącz sprzedawcę', 'primary', 'submit', false );
+		echo '</p></form>';
+		if ( ! $all ) {
 			return;
 		}
-		$live = Ace_Hub_Client::connection( Ace_Hub_Vault::key() );
+		if ( Ace_Hub_Events::waiting() ) {
+			printf( '<p style="color:#d93025">Wiadomości do 2ACE czekające na wysłanie: %d (zostaną ponowione automatycznie).</p>', (int) Ace_Hub_Events::waiting() );
+		}
+		$this->problems_box();
+		$this->sync_box();
+		$this->publish_box();
+	}
+
+	/** One seller: connection details, its products and stock in 2ACE, and disconnecting it. */
+	private function seller_page( string $seller ): void {
+		$conn = Ace_Hub_Vault::get( $seller );
+		$key  = Ace_Hub_Vault::key( $seller );
+		$live = Ace_Hub_Client::connection( $key );
 		$ok   = ! is_wp_error( $live ) && 200 === $live[0];
+		printf( '<p><a href="%s">← Wszyscy sprzedawcy</a></p>', esc_url( admin_url( 'admin.php?page=ace-hub' ) ) );
+		printf( '<h2>%s</h2>', esc_html( (string) ( $conn['org_name'] ?? $seller ) ) );
 		echo '<table class="widefat striped" style="max-width:640px"><tbody>';
-		printf( '<tr><th>Klient 2ACE</th><td>%s</td></tr>', esc_html( $conn['org_name'] ?? '' ) );
 		printf( '<tr><th>Status</th><td>%s</td></tr>', $ok ? '<span style="color:#1a7f37;font-weight:600">Połączono</span>' : '<span style="color:#d93025;font-weight:600">' . esc_html( Ace_Hub_Client::message( $live ) ) . '</span>' );
 		if ( $ok ) {
 			printf( '<tr><th>Konto klienta</th><td>%s</td></tr>', esc_html( (string) ( $live[1]['org_status'] ?? '' ) ) );
 			printf( '<tr><th>Tryb realizacji</th><td>%s</td></tr>', esc_html( (string) ( $live[1]['fulfil_mode'] ?? '' ) ) );
 		}
-		printf( '<tr><th>Klucz</th><td><code>%s…</code></td></tr>', esc_html( $conn['key_prefix'] ?? '' ) );
+		printf( '<tr><th>Klucz</th><td><code>%s…</code></td></tr>', esc_html( (string) ( $conn['key_prefix'] ?? '' ) ) );
 		printf( '<tr><th>Połączono</th><td>%s</td></tr>', esc_html( wp_date( 'Y-m-d H:i', (int) ( $conn['paired_at'] ?? 0 ) ) ) );
 		echo '</tbody></table>';
-		if ( Ace_Hub_Events::waiting() ) {
-			printf( '<p style="color:#d93025">Wiadomości do 2ACE czekające na wysłanie: %d (zostaną ponowione automatycznie).</p>', (int) Ace_Hub_Events::waiting() );
-		}
-		$this->problems_box();
 		if ( $ok ) {
-			$this->sync_box();
-			$this->publish_box();
-			$this->stock_table();
+			$this->stock_table( $seller );
 		}
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:24px">';
-		echo '<input type="hidden" name="action" value="ace_hub_disconnect">';
+		echo '<input type="hidden" name="action" value="ace_hub_disconnect"><input type="hidden" name="seller" value="' . esc_attr( $seller ) . '">';
 		wp_nonce_field( 'ace_hub_disconnect' );
-		submit_button( 'Rozłącz', 'secondary', 'submit', false );
-		echo '</form></div>';
+		submit_button( 'Rozłącz tego sprzedawcę', 'secondary', 'submit', false, array( 'onclick' => "return confirm('Rozłączyć tego sprzedawcę? Jego produkty zostaną w sklepie bez stanu.')" ) );
+		echo '</form>';
 	}
 
 	/** Read-only list: the customer's products in the 2ACE warehouse and what can be sold now. */
-	private function stock_table(): void {
-		$key = Ace_Hub_Vault::key();
+	private function stock_table( string $seller ): void {
+		$key = Ace_Hub_Vault::key( $seller );
 		$p   = Ace_Hub_Client::products( $key );
 		$s   = Ace_Hub_Client::stock( $key );
 		echo '<h2 style="margin-top:24px">Produkty i stan w magazynie 2ACE</h2>';
@@ -247,33 +306,43 @@ class Ace_Hub_Admin {
 				(int) ( $st['sellable'] ?? 0 ),
 				(int) ( $st['incoming'] ?? 0 ),
 				empty( $it['ready'] ) ? esc_html( 'wymiary/waga: ' . implode( ', ', (array) $it['missing'] ) ) : '-',
-				$this->listing_cell( (string) $it['sku'] )
+				$this->listing_cell( $seller, (string) $it['sku'] )
 			);
 		}
 		echo '</tbody></table>';
 	}
 
 	/** Link to the existing listing, or a button that creates a draft one. */
-	private function listing_cell( string $sku ): string {
+	private function listing_cell( string $seller, string $sku ): string {
 		$id = function_exists( 'wc_get_product_id_by_sku' ) ? wc_get_product_id_by_sku( $sku ) : 0;
 		if ( $id ) {
+			$owner = Ace_Hub_Vault::seller_of_product( $id );
+			if ( '' !== $owner && $owner !== $seller ) {
+				return '<span style="color:#d93025">SKU zajęty przez innego sprzedawcę</span>';
+			}
 			return '<a href="' . esc_url( get_edit_post_link( $id, 'raw' ) ) . '">Jest w sklepie – edytuj</a>';
 		}
-		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0"><input type="hidden" name="action" value="ace_hub_listing"><input type="hidden" name="sku" value="' . esc_attr( $sku ) . '">'
+		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0"><input type="hidden" name="action" value="ace_hub_listing"><input type="hidden" name="seller" value="' . esc_attr( $seller ) . '"><input type="hidden" name="sku" value="' . esc_attr( $sku ) . '">'
 			. wp_nonce_field( 'ace_hub_listing', '_wpnonce', true, false ) . '<button type="submit" class="button button-primary">Utwórz ofertę</button></form>';
 	}
 
 	/** Approved listings waiting to go live, a button to publish them now, and the optional automatic mode. */
 	private function publish_box(): void {
-		$res   = Ace_Hub_Client::listings( Ace_Hub_Vault::key() );
-		$items = ( ! is_wp_error( $res ) && 200 === $res[0] ) ? (array) ( $res[1]['items'] ?? array() ) : array();
-		echo '<h2 style="margin-top:24px">Oferty zatwierdzone przez 2ACE</h2>';
+		$items = array();
+		foreach ( Ace_Hub_Vault::keys() as $seller => $key ) {
+			$res = Ace_Hub_Client::listings( $key );
+			foreach ( ( ! is_wp_error( $res ) && 200 === $res[0] ) ? (array) ( $res[1]['items'] ?? array() ) : array() as $it ) {
+				$it['seller'] = (string) ( Ace_Hub_Vault::get( (string) $seller )['org_name'] ?? $seller );
+				$items[]      = $it;
+			}
+		}
+		echo '<h2 style="margin-top:24px">Oferty zatwierdzone przez 2ACE (wszyscy sprzedawcy)</h2>';
 		if ( ! $items ) {
 			echo '<p>Brak ofert gotowych do publikacji. Oferta pojawi się tu, gdy 2ACE ją zatwierdzi i towar zostanie przyjęty do magazynu.</p>';
 		} else {
 			echo '<ul style="list-style:disc;margin-left:20px">';
 			foreach ( $items as $it ) {
-				printf( '<li><strong>%s</strong> (%s)</li>', esc_html( (string) $it['title'] ), esc_html( (string) $it['sku'] ) );
+				printf( '<li><strong>%s</strong> (%s) – %s</li>', esc_html( (string) $it['title'] ), esc_html( (string) $it['sku'] ), esc_html( (string) $it['seller'] ) );
 			}
 			echo '</ul>';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="ace_hub_publish">' . wp_nonce_field( 'ace_hub_publish', '_wpnonce', true, false );

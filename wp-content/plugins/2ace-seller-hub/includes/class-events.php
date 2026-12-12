@@ -48,7 +48,7 @@ class Ace_Hub_Events {
 		$id = self::listing_of( $post->ID );
 		$ev = self::event_for( (string) $new, (string) $old );
 		if ( '' !== $id && '' !== $ev ) {
-			self::send( $id, $ev, get_the_title( $post ) );
+			self::send( $id, $ev, get_the_title( $post ), Ace_Hub_Vault::seller_of_product( $post->ID ) );
 		}
 	}
 
@@ -96,34 +96,37 @@ class Ace_Hub_Events {
 		$diff = self::changed( $old, $new );
 		if ( $diff ) {
 			update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( $new ) );
-			self::send( $id, 'edited', 'zmieniono: ' . implode( ', ', $diff ) );
+			self::send( $id, 'edited', 'zmieniono: ' . implode( ', ', $diff ), Ace_Hub_Vault::seller_of_product( $post_id ) );
 		}
 	}
 
 	public static function on_delete( $post_id ): void {
 		$id = self::listing_of( $post_id );
 		if ( '' !== $id && ! self::$busy ) {
-			self::send( $id, 'deleted', get_the_title( $post_id ) );
+			self::send( $id, 'deleted', get_the_title( $post_id ), Ace_Hub_Vault::seller_of_product( $post_id ) );
 		}
 	}
 
-	/** Send now (short timeout); on failure keep it in the queue and try again in a few minutes. */
-	public static function send( string $listing, string $event, string $note = '' ): void {
+	/** Send now (short timeout) with the key of the seller the product belongs to; on failure keep it and try again in a few minutes. */
+	public static function send( string $listing, string $event, string $note = '', string $seller = '' ): void {
 		$q   = get_option( self::QUEUE, array() );
 		$q   = is_array( $q ) ? $q : array();
-		$q[] = array( 'listing' => $listing, 'event' => $event, 'note' => mb_substr( $note, 0, 200 ), 'at' => time() );
+		$q[] = array( 'listing' => $listing, 'event' => $event, 'note' => mb_substr( $note, 0, 200 ), 'at' => time(), 'conn' => $seller );
 		update_option( self::QUEUE, array_slice( $q, -100 ), false );
 		self::flush();
 	}
 
 	public static function flush(): void {
-		$key = Ace_Hub_Vault::key();
-		$q   = get_option( self::QUEUE, array() );
-		if ( '' === $key || ! is_array( $q ) || ! $q ) {
+		$q = get_option( self::QUEUE, array() );
+		if ( ! is_array( $q ) || ! $q ) {
 			return;
 		}
 		$left = array();
 		foreach ( $q as $m ) {
+			$key = Ace_Hub_Vault::key( (string) ( $m['conn'] ?? '' ) );
+			if ( '' === $key ) {
+				continue; // the seller was disconnected: nobody to tell
+			}
 			$res = Ace_Hub_Client::shop_event( $key, (string) $m['listing'], (string) $m['event'], (string) $m['note'] );
 			// delivered, or refused for good (unknown listing / invalid): drop it; network trouble or 5xx: keep it
 			$keep = is_wp_error( $res ) || $res[0] >= 500 || 429 === $res[0];
