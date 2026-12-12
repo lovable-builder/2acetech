@@ -83,6 +83,23 @@ class Ace_Hub_Client {
 			'not_found'         => 'Nie znaleziono produktu w 2ACE.',
 			'rate_limited'      => 'Zbyt wiele prób. Odczekaj minutę.',
 		);
-		return $map[ $code ] ?? 'Coś poszło nie tak po stronie 2ACE. Spróbuj ponownie później.';
+		if ( isset( $map[ $code ] ) ) {
+			return $map[ $code ];
+		}
+		// An order 2ACE cannot take: say exactly why (2ACE's own message, in English), so the shop can fix the order.
+		$why  = array(
+			'ship_invalid'            => 'Adres dostawy nie nadaje się na etykietę',
+			'sku_unknown'             => 'Produkt nie istnieje w 2ACE',
+			'product_inactive'        => 'Produkt jest wyłączony w 2ACE',
+			'product_not_ready'       => 'Produkt nie ma jeszcze wymiarów lub wagi w 2ACE',
+			'unsupported_delivery'    => 'Ten sposób dostawy nie jest obsługiwany (tylko kurier)',
+			'fulfil_mode_unsupported' => 'Konto klienta w 2ACE nie obsługuje zamówień ze sklepu',
+			'order_not_cancellable'   => 'Magazyn już przygotowuje albo wysłał to zamówienie',
+		);
+		$detail = isset( $res[1]['error']['message'] ) ? sanitize_text_field( (string) $res[1]['error']['message'] ) : '';
+		if ( isset( $why[ $code ] ) ) {
+			return $why[ $code ] . ( '' !== $detail ? ': ' . $detail : '.' );
+		}
+		return 'Coś poszło nie tak po stronie 2ACE' . ( '' !== $detail ? ': ' . $detail : '. Spróbuj ponownie później.' );
 	}
 }
