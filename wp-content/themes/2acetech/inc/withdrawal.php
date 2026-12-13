@@ -260,8 +260,10 @@ function ace_handle_withdrawal() {
 			'post_title'   => sprintf( __( 'Withdrawal: order %1$s, %2$s', '2acetech' ), $order, $name ),
 			'post_content' => $declaration . "\n\n" . ( $matched ? __( 'Matched to the order (number and email agree).', '2acetech' ) : __( 'Not matched to an order automatically. Check the details.', '2acetech' ) ),
 			'meta_input'   => array(
-				'_ace_wd_email' => $email,
-				'_ace_wd_time'  => $now,
+				'_ace_wd_email'         => $email,
+				'_ace_wd_order_number'  => $order,
+				'_ace_wd_order_id'      => $matched ? (int) $matched->get_id() : 0,
+				'_ace_wd_time'          => $now,
 			),
 		)
 	);

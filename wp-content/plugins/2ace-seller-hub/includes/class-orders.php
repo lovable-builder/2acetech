@@ -121,7 +121,7 @@ class Ace_Hub_Orders {
 	/** Called when an order is paid. Sends each seller's part that is not sent yet. Safe to call again (2ACE ignores a number it already has). */
 	public static function push( $order_id ): void {
 		$order = wc_get_order( $order_id );
-		if ( ! $order ) {
+		if ( ! $order || ! $order->has_status( 'processing' ) ) {
 			return;
 		}
 		list( $by, $all ) = self::split( $order );
@@ -194,7 +194,7 @@ class Ace_Hub_Orders {
 	/** The admin asks to try a refused part again. */
 	public static function retry( int $order_id ): bool {
 		$o = wc_get_order( $order_id );
-		if ( ! $o ) {
+		if ( ! $o || ! $o->has_status( 'processing' ) ) {
 			return false;
 		}
 		$parts = self::parts( $o );
