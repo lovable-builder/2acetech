@@ -106,7 +106,20 @@ class Ace_Hub_Returns {
 			}
 			$payload = (array) ( $part['payload'] ?? array() );
 			$res     = Ace_Hub_Client::return_create( $key, $payload, 'return:' . (string) $state['external_ref'] );
-			if ( ! is_wp_error( $res ) && in_array( (int) $res[0], array( 200, 201 ), true ) && 'announced' === ( $res[1]['status'] ?? '' ) && ! empty( $res[1]['ref'] ) ) {
+			$code    = is_wp_error( $res ) ? '' : (string) ( $res[1]['error']['code'] ?? '' );
+			if ( ! is_wp_error( $res ) && in_array( (int) $res[0], array( 400, 422 ), true ) && in_array( $code, array( 'ship_invalid', 'validation_failed' ), true ) ) {
+				$fresh_payload          = $payload;
+				$fresh_payload['buyer'] = self::buyer( $order, $matched['email'] );
+				if ( $fresh_payload['buyer'] !== (array) ( $payload['buyer'] ?? array() ) ) {
+					$retried = Ace_Hub_Client::return_create( $key, $fresh_payload, 'return:' . (string) $state['external_ref'] );
+					if ( self::is_return_accepted( $retried ) ) {
+						$payload = $fresh_payload;
+						$state['sellers'][ $seller ]['payload'] = $fresh_payload;
+					}
+					$res = $retried;
+				}
+			}
+			if ( self::is_return_accepted( $res ) ) {
 				$state['sellers'][ $seller ]['status'] = 'succeeded';
 				$state['sellers'][ $seller ]['ref']    = sanitize_text_field( (string) $res[1]['ref'] );
 				$state['sellers'][ $seller ]['error']  = '';
@@ -178,7 +191,16 @@ class Ace_Hub_Returns {
 	/** Match by exact declaration order number and billing email; never infer from a partial/order ID guess. */
 	private static function resolve_order( WP_Post $post ) {
 		$stored_number = trim( (string) get_post_meta( $post->ID, '_ace_wd_order_number', true ) );
-		$body_number   = self::declaration_field( $post, array( 'Order number', 'Numer zamówienia', 'Numer zamowienia' ) );
+		$body_number   = self::declaration_field(
+			$post,
+			array(
+				'Order number',
+				'Numer zamówienia',
+				'Numer zamowienia',
+				'Nr zamówienia',
+				__( 'Order number', '2acetech' ),
+			)
+		);
 		if ( '' !== $stored_number && '' !== $body_number && trim( preg_replace( '/^\s*#/', '', $stored_number ) ) !== trim( preg_replace( '/^\s*#/', '', $body_number ) ) ) {
 			return new WP_Error( 'withdrawal_number_mismatch', 'Numer zamówienia w deklaracji nie zgadza się z zapisanymi danymi. Sprawdź zgłoszenie ręcznie.' );
 		}
@@ -186,7 +208,20 @@ class Ace_Hub_Returns {
 		$number        = trim( preg_replace( '/^\s*#/', '', $number ) );
 
 		$stored_email = sanitize_email( (string) get_post_meta( $post->ID, '_ace_wd_email', true ) );
-		$body_email   = sanitize_email( self::declaration_field( $post, array( 'Email', 'E-mail', 'Adres e-mail' ) ) );
+		$body_email   = sanitize_email(
+			self::declaration_field(
+				$post,
+				array(
+					'Email',
+					'E-mail',
+					'Adres e-mail',
+					'Adres e-mail do potwierdzenia',
+					'Email for the confirmation',
+					__( 'Email', '2acetech' ),
+					__( 'Email for the confirmation', '2acetech' ),
+				)
+			)
+		);
 		if ( '' !== $stored_email && '' !== $body_email && 0 !== strcasecmp( $stored_email, $body_email ) ) {
 			return new WP_Error( 'withdrawal_email_mismatch', 'Adres e-mail w deklaracji nie zgadza się z zapisanymi danymi. Sprawdź zgłoszenie ręcznie.' );
 		}
@@ -228,15 +263,26 @@ class Ace_Hub_Returns {
 	}
 
 	private static function declaration_field( WP_Post $post, array $labels ): string {
-		$labels[] = __( 'Order number', '2acetech' );
-		$labels[] = __( 'Email', '2acetech' );
-		foreach ( array_unique( $labels ) as $label ) {
-			$pattern = '/^\s*' . preg_quote( (string) $label, '/' ) . '\s*:\s*(.*?)\s*$/miu';
-			if ( preg_match( $pattern, (string) $post->post_content, $match ) ) {
+		$content = (string) $post->post_content;
+		$content = preg_replace( '/<\s*br\s*\/?\s*>|<\/\s*(?:p|div|li|tr)\s*>/i', "\n", $content );
+		$content = wp_strip_all_tags( (string) $content );
+		$content = html_entity_decode( $content, ENT_QUOTES, 'UTF-8' );
+		$content = str_replace( array( "\r\n", "\r" ), "\n", $content );
+		foreach ( array_unique( array_filter( array_map( 'strval', $labels ) ) ) as $label ) {
+			$pattern = '/^\s*' . preg_quote( $label, '/' ) . '\s*:\s*(.*?)\s*$/miu';
+			if ( preg_match( $pattern, $content, $match ) ) {
 				return trim( (string) $match[1] );
 			}
 		}
 		return '';
+	}
+
+	private static function is_return_accepted( $res ): bool {
+		if ( is_wp_error( $res ) || ! in_array( (int) $res[0], array( 200, 201 ), true ) ) {
+			return false;
+		}
+		$status = (string) ( $res[1]['status'] ?? '' );
+		return ! empty( $res[1]['ref'] ) && in_array( $status, array( 'announced', 'label_issued', 'received', 'graded' ), true );
 	}
 
 	/** Validate exact Woo order item IDs, integer quantities, seller ownership and shipped state. */
@@ -354,15 +400,20 @@ class Ace_Hub_Returns {
 			$billing  = (string) $order->{'get_billing_' . $field}();
 			return sanitize_text_field( '' !== trim( $shipping ) ? $shipping : $billing );
 		};
-		return array(
+		$buyer = array(
 			'name'    => trim( $value( 'first_name' ) . ' ' . $value( 'last_name' ) ),
-			'phone'   => sanitize_text_field( (string) $order->get_billing_phone() ),
+			'phone'   => sanitize_text_field( Ace_Hub_Orders::shipping_phone( $order ) ),
 			'line1'   => $value( 'address_1' ),
 			'postal'  => $value( 'postcode' ),
 			'city'    => $value( 'city' ),
 			'country' => strtoupper( $value( 'country' ) ),
 			'email'   => sanitize_email( $email ),
 		);
+		$line2 = $value( 'address_2' );
+		if ( '' !== $line2 ) {
+			$buyer['line2'] = $line2;
+		}
+		return $buyer;
 	}
 
 	private static function available_lines( int $post_id, WC_Order $order ): array {
@@ -415,7 +466,7 @@ class Ace_Hub_Returns {
 			'idempotency_in_progress' => '2ACE nadal przetwarza poprzednie żądanie. Spróbuj ponownie za chwilę.',
 			'not_found'              => '2ACE nie znalazło zamówienia lub produktu dla wybranych pozycji.',
 		);
-		return $map[ $code ] ?? '2ACE nie przyjęło zgłoszenia. Wybrane pozycje zapisano; sprawdź połączenie i spróbuj ponownie.';
+		return $map[ $code ] ?? Ace_Hub_Client::message( $res );
 	}
 
 	private static function failure( string $message ): array {

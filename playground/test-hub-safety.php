@@ -37,6 +37,12 @@ add_filter(
 			if ( 'key-two' === $key && 1 === $return_try[ $key ] ) {
 				return $reply( 503, array( 'error' => array( 'code' => 'temporarily_unavailable' ) ) );
 			}
+			if ( 'key-three' === $key ) {
+				if ( '' === ( $body['buyer']['line2'] ?? '' ) ) {
+					return $reply( 422, array( 'error' => array( 'code' => 'ship_invalid', 'message' => 'Missing line2' ) ) );
+				}
+				return $reply( 200, array( 'ref' => 'RET-RECEIVED', 'status' => 'received' ) );
+			}
 			return $reply( 201, array( 'ref' => 'RET-' . $key, 'status' => 'announced' ) );
 		}
 		if ( 0 === strpos( $path, '/listings/' ) ) {
@@ -265,6 +271,39 @@ try {
 		$legacy
 	);
 
+	$html_id = wp_insert_post(
+		array(
+			'post_type'    => 'ace_withdrawal',
+			'post_status'  => 'publish',
+			'post_title'   => 'HTML-formatted declaration',
+			'post_content' => "<p>Imię i nazwisko: Jan Kowalski<br />\nNumer zamówienia: #{$order_number}<br />\nE-mail: buyer@example.test</p>",
+		)
+	);
+	$html_resolved = Ace_Hub_Returns::accept( (int) $html_id, array() );
+	$ok(
+		'HTML-formatted declarations without meta are resolved by order number and email',
+		false === strpos( (string) $html_resolved['message'], 'Nie można jednoznacznie odczytać' )
+			&& false !== strpos( (string) $html_resolved['message'], 'Wybierz co najmniej jedną pozycję' )
+			&& ! $by( 'POST', '/returns' ),
+		$html_resolved
+	);
+
+	$missing_num_id = wp_insert_post(
+		array(
+			'post_type'    => 'ace_withdrawal',
+			'post_status'  => 'publish',
+			'post_title'   => 'Declaration missing order number',
+			'post_content' => "Email: buyer@example.test",
+		)
+	);
+	$missing_num = Ace_Hub_Returns::accept( (int) $missing_num_id, array() );
+	$ok(
+		'missing order number does not fall back to reading the email label',
+		false !== strpos( (string) $missing_num['message'], 'Nie można jednoznacznie odczytać' )
+			&& ! $by( 'POST', '/returns' ),
+		$missing_num
+	);
+
 	$ui_order = wc_create_order();
 	$ui_order->add_product( $p1, 1 );
 	$ui_order->set_address(
@@ -312,6 +351,59 @@ try {
 			&& false === strpos( $admin_html, 'Private UI declaration title' )
 			&& ! $by( 'POST', '/returns' ),
 		substr( wp_strip_all_tags( $admin_html ), -1200 )
+	);
+
+	$s3 = Ace_Hub_Vault::add( 'key-three', array( 'org_name' => 'Seller Three' ) );
+	$p3 = $product( 'REG-3', $s3, 'LIST-3' );
+	$retry_order = wc_create_order();
+	$retry_item  = $retry_order->add_product( $p3, 1 );
+	$retry_order->set_address(
+		array(
+			'first_name' => 'Anna',
+			'last_name'  => 'Nowak',
+			'address_1'  => 'Polna',
+			'address_2'  => '',
+			'postcode'   => '00-003',
+			'city'       => 'Warszawa',
+			'country'    => 'PL',
+			'phone'      => '500100202',
+			'email'      => 'retry@example.test',
+		),
+		'billing'
+	);
+	$retry_order->set_billing_email( 'retry@example.test' );
+	$retry_order->update_meta_data( '_ace_parts', array( $s3 => array( 'ref' => 'O-THREE', 'status' => 'shipped', 'open' => false ) ) );
+	$retry_order->save();
+	$retry_order->update_status( 'completed' );
+	$retry_order  = wc_get_order( $retry_order->get_id() );
+	$retry_number = (string) $retry_order->get_order_number();
+	$retry_wd     = wp_insert_post(
+		array(
+			'post_type'    => 'ace_withdrawal',
+			'post_status'  => 'publish',
+			'post_title'   => 'Retry line2 declaration',
+			'post_content' => "Order number: {$retry_number}\nEmail: retry@example.test",
+			'meta_input'   => array(
+				'_ace_wd_email'        => 'retry@example.test',
+				'_ace_wd_order_number' => $retry_number,
+				'_ace_wd_order_id'     => (int) $retry_order->get_id(),
+			),
+		)
+	);
+	$first_try = Ace_Hub_Returns::accept( (int) $retry_wd, array( (int) $retry_item => '1' ) );
+	$retry_order->set_billing_address_2( '12/4' );
+	$retry_order->save();
+	$calls      = array();
+	$second_try = Ace_Hub_Returns::accept( (int) $retry_wd, array() );
+	$retry_reqs = $by( 'POST', '/returns' );
+	$ok(
+		'return retry refreshes buyer address including line2 and accepts already-received status',
+		empty( $first_try['complete'] )
+			&& ! empty( $second_try['complete'] )
+			&& 2 === count( $retry_reqs )
+			&& '12/4' === ( $retry_reqs[1][3]['buyer']['line2'] ?? '' )
+			&& 'RET-RECEIVED' === ( $second_try['state']['sellers'][ $s3 ]['ref'] ?? '' ),
+		array( $first_try, $second_try, $retry_reqs )
 	);
 
 	$dashboard = wp_json_encode( Ace_Hub_Returns::dashboard(), JSON_UNESCAPED_UNICODE );

@@ -105,7 +105,6 @@ class Ace_Hub_Orders {
 			$s = (string) $o->{'get_shipping_' . $f}();
 			return '' !== trim( $s ) ? $s : (string) $o->{'get_billing_' . $f}();
 		};
-		$phone = method_exists( $o, 'get_shipping_phone' ) ? (string) $o->get_shipping_phone() : '';
 		return array(
 			'name'    => trim( $g( 'first_name' ) . ' ' . $g( 'last_name' ) ),
 			'company' => $g( 'company' ),
@@ -114,8 +113,14 @@ class Ace_Hub_Orders {
 			'postal'  => $g( 'postcode' ),
 			'city'    => $g( 'city' ),
 			'country' => $g( 'country' ),
-			'phone'   => '' !== trim( $phone ) ? $phone : (string) $o->get_billing_phone(),
+			'phone'   => self::shipping_phone( $o ),
 		);
+	}
+
+	/** Use the delivery phone when present, matching the address sent to 2ACE. */
+	public static function shipping_phone( WC_Order $o ): string {
+		$phone = method_exists( $o, 'get_shipping_phone' ) ? (string) $o->get_shipping_phone() : '';
+		return '' !== trim( $phone ) ? $phone : (string) $o->get_billing_phone();
 	}
 
 	/** Called when an order is paid. Sends each seller's part that is not sent yet. Safe to call again (2ACE ignores a number it already has). */
