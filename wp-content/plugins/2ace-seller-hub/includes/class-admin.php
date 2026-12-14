@@ -15,6 +15,7 @@ class Ace_Hub_Admin {
 		add_action( 'admin_post_ace_hub_sync', array( $this, 'sync' ) );
 		add_action( 'admin_post_ace_hub_retry', array( $this, 'retry' ) );
 		add_action( 'admin_post_ace_hub_clear', array( $this, 'clear' ) );
+		add_action( 'admin_post_ace_hub_return_accept', array( $this, 'return_accept' ) );
 	}
 
 	public function menu(): void {
@@ -156,11 +157,29 @@ class Ace_Hub_Admin {
 		}
 		check_admin_referer( 'ace_hub_retry' );
 		$id = isset( $_POST['order'] ) ? absint( $_POST['order'] ) : 0;
-		if ( ! $id || ! wc_get_order( $id ) ) {
+		$order = $id ? wc_get_order( $id ) : false;
+		if ( ! $order ) {
 			$this->back( 'error', 'Nie znaleziono zamówienia.' );
+		}
+		if ( ! $order->has_status( 'processing' ) ) {
+			$status = wc_get_order_status_name( 'wc-' . $order->get_status() );
+			$status = '' !== (string) $status ? $status : $order->get_status();
+			$this->back( 'error', sprintf( 'Nie ponowiono: zamówienie ma status „%s”. Do 2ACE można przekazać wyłącznie opłacone zamówienie ze statusem „w trakcie realizacji”. Przydatne szczegóły zachowano.', $status ) );
 		}
 		$ok = Ace_Hub_Orders::retry( $id );
 		$this->back( $ok ? 'success' : 'error', $ok ? 'Zamówienie przekazano do 2ACE.' : 'Nadal nie udało się przekazać całego zamówienia. Szczegóły są w notatkach zamówienia.' );
+	}
+
+	/** Explicitly accept a withdrawal and submit only its selected 2ACE-linked lines. */
+	public function return_accept(): void {
+		if ( ! current_user_can( self::CAP ) ) {
+			wp_die( 'Brak uprawnień.' );
+		}
+		check_admin_referer( 'ace_hub_return_accept' );
+		$id    = isset( $_POST['withdrawal'] ) ? absint( $_POST['withdrawal'] ) : 0;
+		$lines = isset( $_POST['lines'] ) && is_array( $_POST['lines'] ) ? wp_unslash( $_POST['lines'] ) : array();
+		$result = Ace_Hub_Returns::accept( $id, $lines );
+		$this->back( ! empty( $result['complete'] ) ? 'success' : 'error', (string) $result['message'] );
 	}
 
 	public function clear(): void {
@@ -238,6 +257,7 @@ class Ace_Hub_Admin {
 		submit_button( 'Połącz sprzedawcę', 'primary', 'submit', false );
 		echo '</p></form>';
 		if ( ! $all ) {
+			$this->returns_box();
 			return;
 		}
 		if ( Ace_Hub_Events::waiting() ) {
@@ -246,6 +266,74 @@ class Ace_Hub_Admin {
 		$this->problems_box();
 		$this->sync_box();
 		$this->publish_box();
+		$this->returns_box();
+	}
+
+	/** Declaration intake stays separate from acceptance: only this shop-admin form creates 2ACE returns. */
+	private function returns_box(): void {
+		$rows = Ace_Hub_Returns::dashboard();
+		echo '<h2 style="margin-top:28px">Deklaracje odstąpienia — obsługa zwrotów 2ACE</h2>';
+		echo '<p>Deklaracja klienta nie jest automatycznie przekazywana do magazynu. Sprawdź dopasowanie zamówienia, wybierz konkretne pozycje i ilości, a następnie zaakceptuj zgłoszenie do obsługi zwrotu.</p>';
+		if ( ! $rows ) {
+			echo '<p>Brak deklaracji odstąpienia.</p>';
+			return;
+		}
+		foreach ( $rows as $row ) {
+			echo '<div class="postbox" style="max-width:1000px;padding:12px 16px;margin:12px 0">';
+			printf( '<h3 style="margin:0 0 8px">Zgłoszenie #%d · %s</h3>', (int) $row['id'], esc_html( (string) $row['date'] ) );
+			if ( ! empty( $row['state'] ) ) {
+				$state = $row['state'];
+				printf( '<p>Zamówienie: <strong>%s</strong> · Identyfikator zwrotu: <code>%s</code></p>', esc_html( (string) ( $state['order_external_ref'] ?? '' ) ), esc_html( (string) ( $state['external_ref'] ?? '' ) ) );
+				echo '<table class="widefat striped" style="max-width:720px"><thead><tr><th>Sprzedawca</th><th>Wybrane SKU i ilości</th><th>Wynik</th></tr></thead><tbody>';
+				foreach ( (array) ( $state['sellers'] ?? array() ) as $seller => $part ) {
+					$lines = array();
+					foreach ( (array) ( $part['lines'] ?? array() ) as $line ) {
+						$lines[] = esc_html( (string) ( $line['sku'] ?? '' ) ) . ' × ' . (int) ( $line['qty'] ?? 0 );
+					}
+					$name = (string) ( Ace_Hub_Vault::get( (string) $seller )['org_name'] ?? $seller );
+					printf(
+						'<tr><td>%s</td><td>%s</td><td>%s</td></tr>',
+						esc_html( $name ),
+						implode( ', ', $lines ),
+						'succeeded' === ( $part['status'] ?? '' ) ? esc_html( 'Szkic utworzony: ' . (string) ( $part['ref'] ?? '' ) ) : esc_html( (string) ( $part['error'] ?? 'Oczekuje na ponowienie.' ) )
+					);
+				}
+				echo '</tbody></table>';
+				if ( 'complete' !== ( $state['status'] ?? '' ) ) {
+					echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:10px"><input type="hidden" name="action" value="ace_hub_return_accept"><input type="hidden" name="withdrawal" value="' . (int) $row['id'] . '">';
+					wp_nonce_field( 'ace_hub_return_accept' );
+					echo '<button class="button" type="submit">Spróbuj ponownie — tylko niedokończone połączenia</button></form>';
+				} else {
+					echo '<p><strong>Wszystkie wybrane pozycje przekazano do 2ACE.</strong></p>';
+				}
+			} elseif ( '' !== (string) $row['error'] ) {
+				printf( '<p class="notice notice-error inline"><strong>Oczekuje — nie wysłano:</strong> %s</p>', esc_html( (string) $row['error'] ) );
+			} else {
+				printf( '<p>Dopasowane zamówienie: <strong>%s</strong>. Zaznacz wyłącznie pozycje wysłane przez 2ACE.</p>', esc_html( (string) $row['number'] ) );
+				if ( empty( $row['items'] ) ) {
+					echo '<p>Brak dostępnych pozycji powiązanych z 2ACE, których wysyłka została potwierdzona.</p>';
+				} else {
+					echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="ace_hub_return_accept"><input type="hidden" name="withdrawal" value="' . (int) $row['id'] . '">';
+					wp_nonce_field( 'ace_hub_return_accept' );
+					echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Pozycja</th><th>SKU</th><th>W zamówieniu</th><th>Do wybrania</th><th>Zwrot sztuk</th></tr></thead><tbody>';
+					foreach ( $row['items'] as $item ) {
+						$max = min( (int) $item['quantity'], (int) $item['available'] );
+						printf(
+							'<tr><td>%s</td><td><code>%s</code></td><td>%d</td><td>%d</td><td><input type="number" name="lines[%d]" min="0" max="%d" step="1" value="0" %s></td></tr>',
+							esc_html( (string) $item['name'] ),
+							esc_html( (string) $item['sku'] ),
+							(int) $item['quantity'],
+							$max,
+							(int) $item['id'],
+							$max,
+							$max ? '' : 'disabled'
+						);
+					}
+					echo '</tbody></table><p><button class="button button-primary" type="submit">Zaakceptuj i przekaż wybrane pozycje do 2ACE</button></p></form>';
+				}
+			}
+			echo '</div>';
+		}
 	}
 
 	/** One seller: connection details, its products and stock in 2ACE, and disconnecting it. */

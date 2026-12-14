@@ -3,10 +3,13 @@ defined( 'ABSPATH' ) || exit;
 
 /** Calls the 2ACE Bridge API. Returns [ http_status, decoded_body ] or a WP_Error when the network fails. */
 class Ace_Hub_Client {
-	private static function request( string $method, string $path, ?array $body = null, string $key = '' ) {
+	private static function request( string $method, string $path, ?array $body = null, string $key = '', string $idempotency_key = '' ) {
 		$headers = array( 'Content-Type' => 'application/json', 'X-Bridge-Client' => '2ace-seller-hub/' . ACE_HUB_VERSION );
 		if ( '' !== $key ) {
 			$headers['Authorization'] = 'Bearer ' . $key;
+		}
+		if ( '' !== $idempotency_key ) {
+			$headers['Idempotency-Key'] = $idempotency_key;
 		}
 		$args = array( 'method' => $method, 'timeout' => 15, 'headers' => $headers, 'redirection' => 0 );
 		if ( null !== $body ) {
@@ -60,6 +63,10 @@ class Ace_Hub_Client {
 		return self::request( 'POST', '/orders', array( 'external_ref' => $external_ref, 'ship' => $ship, 'lines' => $lines ), $key );
 	}
 
+	public static function return_create( string $key, array $body, string $idempotency_key ) {
+		return self::request( 'POST', '/returns', $body, $key, $idempotency_key );
+	}
+
 	public static function order_cancel( string $key, string $external_ref ) {
 		return self::request( 'POST', '/orders/' . rawurlencode( $external_ref ) . '/cancel', array(), $key );
 	}
@@ -83,6 +90,23 @@ class Ace_Hub_Client {
 			'not_found'         => 'Nie znaleziono produktu w 2ACE.',
 			'rate_limited'      => 'Zbyt wiele prób. Odczekaj minutę.',
 		);
-		return $map[ $code ] ?? 'Coś poszło nie tak po stronie 2ACE. Spróbuj ponownie później.';
+		if ( isset( $map[ $code ] ) ) {
+			return $map[ $code ];
+		}
+		// An order 2ACE cannot take: say exactly why (2ACE's own message, in English), so the shop can fix the order.
+		$why  = array(
+			'ship_invalid'            => 'Adres dostawy nie nadaje się na etykietę',
+			'sku_unknown'             => 'Produkt nie istnieje w 2ACE',
+			'product_inactive'        => 'Produkt jest wyłączony w 2ACE',
+			'product_not_ready'       => 'Produkt nie ma jeszcze wymiarów lub wagi w 2ACE',
+			'unsupported_delivery'    => 'Ten sposób dostawy nie jest obsługiwany (tylko kurier)',
+			'fulfil_mode_unsupported' => 'Konto klienta w 2ACE nie obsługuje zamówień ze sklepu',
+			'order_not_cancellable'   => 'Magazyn już przygotowuje albo wysłał to zamówienie',
+		);
+		$detail = isset( $res[1]['error']['message'] ) ? sanitize_text_field( (string) $res[1]['error']['message'] ) : '';
+		if ( isset( $why[ $code ] ) ) {
+			return $why[ $code ] . ( '' !== $detail ? ': ' . $detail : '.' );
+		}
+		return 'Coś poszło nie tak po stronie 2ACE' . ( '' !== $detail ? ': ' . $detail : '. Spróbuj ponownie później.' );
 	}
 }

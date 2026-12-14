@@ -4,9 +4,13 @@ Connects the shop to 2ACE fulfilment through the Bridge API (contract: `docs/bri
 Any number of sellers can be connected. Each seller is one 2ACE customer with its own one-time pairing code and its own key. Every product and every part of an order carries the seller it belongs to, so stock, publishing, orders, cancelling and tracking always use that seller's key. An order with products of two sellers becomes two warehouse orders; the shop order is completed when both have shipped.
 
 - Version 0.7.0 replaces the single connection of 0.6 by a list. Updating keeps the old seller connected (it becomes the first seller, with its products and open orders); nothing has to be paired again.
+- Version 0.7.4 parses HTML-formatted withdrawal declarations cleanly without mixing field labels, passes `address_2` as `line2`, refreshes buyer details on validation retries, and accepts already-received return statuses.
+- Version 0.7.3 uses the delivery phone for return validation, refreshes a saved return payload after a definite 2ACE address rejection, and exposes the API's actual failure reason on retry.
+- Version 0.7.2 prevents stock-only listing notifications, refuses order retries outside WooCommerce `processing`, and adds explicit shop-admin acceptance of withdrawal declarations with exact return lines and retry-safe per-seller submission.
 - A SKU already used by another seller's product in the shop is refused when publishing, so two sellers never share one shop product.
 - Disconnecting a seller leaves its products in the shop with stock 0 (they cannot be bought). Ask 2ACE to revoke the connection as well.
 - Test: `npx wp-playground-cli run-blueprint --blueprint=./playground/blueprint.hub-multi-test.json --mount-before-install=./wp-content/plugins/2ace-seller-hub:/wordpress/wp-content/plugins/2ace-seller-hub --mount=./playground:/playground` writes `playground/_hub-multi-result.json`.
+- Regression test: `npx wp-playground-cli run-blueprint --blueprint=./playground/blueprint.hub-safety-test.json --mount-before-install=./wp-content/plugins/2ace-seller-hub:/wordpress/wp-content/plugins/2ace-seller-hub --mount=./playground:/playground` writes `playground/_hub-v12-regression-result.json` and refuses to overwrite an existing result.
 
 - Menu: WooCommerce > 2ACE Fulfilment (users who can `manage_woocommerce`).
 - The private key is stored encrypted (libsodium). Optional: `define( 'ACE_HUB_SECRET', '<64 hex chars>' );` in wp-config.php to use your own encryption key.

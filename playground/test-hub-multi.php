@@ -54,6 +54,9 @@ add_filter(
 			}
 			return $r( 200, array( 'items' => $items ) );
 		}
+		if ( 'POST' === $args['method'] && '/orders' === $path && '' === (string) ( $body['ship']['phone'] ?? '' ) ) {
+			return $r( 422, array( 'error' => array( 'code' => 'ship_invalid', 'message' => 'The recipient phone number is required, the carrier needs it to deliver' ) ) );
+		}
 		if ( 'POST' === $args['method'] && '/orders' === $path ) {
 			$ref = ( 'key-one' === $key ? 'O-A' : 'O-B' ) . count( $state['orders'][ $key ] );
 			$state['orders'][ $key ][ $body['external_ref'] ] = array( 'external_ref' => $body['external_ref'], 'ref' => $ref, 'status' => 'allocated' );
@@ -147,6 +150,7 @@ try {
 	$o2 = wc_create_order();
 	$o2->add_product( wc_get_product( $mug ), 1 );
 	$o2->add_product( wc_get_product( $lamp ), 1 );
+	$o2->set_address( array( 'first_name' => 'Jan', 'last_name' => 'Kowalski', 'address_1' => 'Prosta 1', 'postcode' => '00-001', 'city' => 'Warszawa', 'country' => 'PL', 'phone' => '500100200' ), 'billing' );
 	$o2->save();
 	$o2->update_status( 'processing' );
 	$calls = array();
@@ -183,6 +187,15 @@ try {
 	$o4->update_status( 'processing' );
 	$p4 = Ace_Hub_Orders::parts( wc_get_order( $o4->get_id() ) );
 	$ok( 'an order for a disconnected seller is not sent and is listed as a problem', ! $by( 'POST', '/orders' ) && ! empty( $p4['s2']['error'] ) && false !== strpos( wp_json_encode( Ace_Hub_Orders::problems(), JSON_UNESCAPED_UNICODE ), 'nie jest już połączony' ), $p4 );
+	// 10b. A refused order says exactly why, in the order note and on the problems list.
+	$o5 = wc_create_order();
+	$o5->add_product( wc_get_product( $mug ), 1 );
+	$o5->set_address( array( 'first_name' => 'Jan', 'last_name' => 'Kowalski', 'address_1' => 'Prosta 1', 'postcode' => '00-001', 'city' => 'Warszawa', 'country' => 'PL' ), 'billing' );
+	$o5->save();
+	$o5->update_status( 'processing' );
+	$p5 = Ace_Hub_Orders::parts( wc_get_order( $o5->get_id() ) );
+	$ok( 'a refused order shows the reason from 2ACE', false !== strpos( (string) ( $p5['s1']['error'] ?? '' ), 'Adres dostawy nie nadaje się na etykietę: The recipient phone number is required' ), $p5 );
+
 	// 11. The admin page: the list of sellers with the form to add one, and one seller's own page.
 	require_once ABSPATH . 'wp-admin/includes/template.php'; // loaded by WordPress on every admin screen
 	wp_set_current_user( 1 );

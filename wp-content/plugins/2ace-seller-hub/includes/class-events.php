@@ -52,28 +52,90 @@ class Ace_Hub_Events {
 		}
 	}
 
-	/** What the shop shows to buyers, as one short fingerprint per field. Stock is left out: 2ACE owns it. */
+	/** Persisted listing data only: WooCommerce view filters and warehouse stock are deliberately excluded. */
 	public static function fingerprint( $p ): array {
+		global $wpdb;
+		$post_id = is_object( $p ) && method_exists( $p, 'get_id' ) ? (int) $p->get_id() : (int) $p;
+		$post    = get_post( $post_id );
+		if ( ! $post || 'product' !== $post->post_type ) {
+			return array();
+		}
+		$terms = static function ( string $taxonomy ) use ( $wpdb, $post_id ): array {
+			$ids = $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT tt.term_id
+					FROM {$wpdb->term_relationships} AS tr
+					INNER JOIN {$wpdb->term_taxonomy} AS tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+					WHERE tr.object_id = %d AND tt.taxonomy = %s
+					ORDER BY tt.term_id ASC",
+					$post_id,
+					$taxonomy
+				)
+			);
+			return array_map( 'intval', (array) $ids );
+		};
+		$gallery = preg_split( '/\s*,\s*/', trim( (string) get_post_meta( $post_id, '_product_image_gallery', true ) ), -1, PREG_SPLIT_NO_EMPTY );
 		return array(
-			'tytuł'      => md5( (string) $p->get_name() ),
-			'cena'       => md5( $p->get_regular_price() . '|' . $p->get_sale_price() ),
-			'opis'       => md5( (string) $p->get_description() ),
-			'krótki opis' => md5( (string) $p->get_short_description() ),
-			'zdjęcia'    => md5( $p->get_image_id() . '|' . implode( ',', $p->get_gallery_image_ids() ) ),
-			'kategoria'  => md5( implode( ',', $p->get_category_ids() ) ),
-			'tagi'       => md5( implode( ',', $p->get_tag_ids() ) ),
+			'title'            => md5( (string) $post->post_title ),
+			'price'            => md5( (string) get_post_meta( $post_id, '_regular_price', true ) . '|' . (string) get_post_meta( $post_id, '_sale_price', true ) ),
+			'description'      => md5( (string) $post->post_content ),
+			'short_description'=> md5( (string) $post->post_excerpt ),
+			'images'           => md5( (string) get_post_meta( $post_id, '_thumbnail_id', true ) . '|' . implode( ',', (array) $gallery ) ),
+			'categories'       => md5( implode( ',', $terms( 'product_cat' ) ) ),
+			'tags'             => md5( implode( ',', $terms( 'product_tag' ) ) ),
 		);
 	}
 
 	/** Names of the fields that differ between two fingerprints. */
 	public static function changed( array $old, array $new ): array {
-		return array_keys( array_diff_assoc( $new, $old ) );
+		$labels = array(
+			'title'             => 'tytuł',
+			'price'             => 'cena',
+			'description'       => 'opis',
+			'short_description' => 'krótki opis',
+			'images'            => 'zdjęcia',
+			'categories'        => 'kategoria',
+			'tags'              => 'tagi',
+		);
+		return array_map(
+			static function ( $key ) use ( $labels ) {
+				return $labels[ $key ] ?? $key;
+			},
+			array_keys( array_diff_assoc( $new, $old ) )
+		);
+	}
+
+	/** Read both the current ASCII keys and the old Polish keys (including slash-stripped JSON metadata). */
+	private static function normalize_fingerprint( array $fingerprint ): array {
+		$aliases = array(
+			'title'              => 'title',
+			'tytuł'              => 'title',
+			'tytuu0142'          => 'title',
+			'price'              => 'price',
+			'cena'               => 'price',
+			'description'        => 'description',
+			'opis'               => 'description',
+			'short_description'  => 'short_description',
+			'krótki opis'        => 'short_description',
+			'kru00f3tki opis'    => 'short_description',
+			'images'             => 'images',
+			'zdjęcia'            => 'images',
+			'zdju0119cia'        => 'images',
+			'categories'         => 'categories',
+			'kategoria'          => 'categories',
+			'tags'               => 'tags',
+			'tagi'               => 'tags',
+		);
+		$normalized = array();
+		foreach ( $fingerprint as $key => $value ) {
+			$normalized[ $aliases[ (string) $key ] ?? (string) $key ] = $value;
+		}
+		return $normalized;
 	}
 
 	public static function remember( int $post_id ): void {
-		$p = wc_get_product( $post_id );
-		if ( $p ) {
-			update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( self::fingerprint( $p ) ) );
+		if ( wc_get_product( $post_id ) ) {
+			update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( self::fingerprint( $post_id ) ) );
 		}
 	}
 
@@ -88,14 +150,15 @@ class Ace_Hub_Events {
 			return;
 		}
 		$old = json_decode( (string) get_post_meta( $post_id, '_ace_hub_fp', true ), true );
-		$new = self::fingerprint( $p );
+		$new = self::fingerprint( $post_id );
 		if ( ! is_array( $old ) ) {
 			update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( $new ) ); // no baseline yet: nothing to compare
 			return;
 		}
+		$old  = self::normalize_fingerprint( $old );
 		$diff = self::changed( $old, $new );
+		update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( $new ) );
 		if ( $diff ) {
-			update_post_meta( $post_id, '_ace_hub_fp', wp_json_encode( $new ) );
 			self::send( $id, 'edited', 'zmieniono: ' . implode( ', ', $diff ), Ace_Hub_Vault::seller_of_product( $post_id ) );
 		}
 	}

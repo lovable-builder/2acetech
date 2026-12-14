@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       2ACE Seller Hub
  * Description:       Connects this shop to 2ACE fulfilment (2ace.pl) for any number of sellers, each with its own one-time pairing code. Products and stock from 2ACE, publishing of listings 2ACE approved, stock sync, and orders that contain 2ACE products (each seller's part goes to the warehouse, tracking comes back). It never touches products or orders that are not from 2ACE.
- * Version:           0.7.0
+ * Version:           0.7.4
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            2ACE sp. z o.o.
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACE_HUB_VERSION', '0.7.0' );
+define( 'ACE_HUB_VERSION', '0.7.4' );
 if ( ! defined( 'ACE_HUB_API' ) ) {
 	// The Bridge API of 2ACE (contract: docs/bridge/contract.md). Public address, not a secret.
 	define( 'ACE_HUB_API', 'https://hvbcmilcjragrcezwzlo.supabase.co/functions/v1/bridge-api/v1' );
@@ -25,6 +25,7 @@ require_once __DIR__ . '/includes/class-client.php';
 require_once __DIR__ . '/includes/class-events.php';
 require_once __DIR__ . '/includes/class-publisher.php';
 require_once __DIR__ . '/includes/class-orders.php';
+require_once __DIR__ . '/includes/class-returns.php';
 require_once __DIR__ . '/includes/class-sync.php';
 require_once __DIR__ . '/includes/class-admin.php';
 
