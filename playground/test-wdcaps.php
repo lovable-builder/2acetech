@@ -20,6 +20,11 @@ foreach ( array( 'administrator' => true, 'shop_manager' => true, 'editor' => fa
 	$ok( "$role can edit: " . ( $allowed ? 'yes' : 'no' ), current_user_can( 'edit_post', $pid ) === $allowed );
 	$ok( "$role can delete: " . ( $allowed ? 'yes' : 'no' ), current_user_can( 'delete_post', $pid ) === $allowed );
 	$ok( "$role cannot create by hand", ! current_user_can( get_post_type_object( 'ace_withdrawal' )->cap->create_posts ) );
+	// Regression: the withdrawal capabilities once turned manage_woocommerce itself into "edit one post" (do_not_allow),
+	// which locked administrators out of WooCommerce Settings, the Seller Hub and every 2ACE admin page.
+	$manage = in_array( $role, array( 'administrator', 'shop_manager' ), true );
+	$ok( "$role manage_woocommerce is " . ( $manage ? 'allowed' : 'denied' ), current_user_can( 'manage_woocommerce' ) === $manage );
+	$ok( "$role manage_woocommerce maps to itself", array( 'manage_woocommerce' ) === map_meta_cap( 'manage_woocommerce', get_current_user_id() ) );
 }
 wp_set_current_user( 0 );
 file_put_contents( '/playground/_wdcaps-result.json', wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) );

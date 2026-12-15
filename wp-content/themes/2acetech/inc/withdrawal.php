@@ -168,9 +168,12 @@ add_action( 'woocommerce_email_after_order_table', 'ace_withdrawal_email_link', 
 function ace_withdrawal_capabilities() {
 	$manage = 'manage_woocommerce';
 	return array(
-		'edit_post'              => $manage,
-		'read_post'              => $manage,
-		'delete_post'            => $manage,
+		// edit_post, read_post and delete_post are WordPress "meta capabilities" (one given post). They MUST keep
+		// names of their own: if one is set to 'manage_woocommerce', WordPress starts treating manage_woocommerce itself
+		// as "edit one post" and every manage_woocommerce check in the whole admin fails, for administrators too.
+		'edit_post'              => 'edit_ace_withdrawal',
+		'read_post'              => 'read_ace_withdrawal',
+		'delete_post'            => 'delete_ace_withdrawal',
 		'edit_posts'             => $manage,
 		'edit_others_posts'      => $manage,
 		'delete_posts'           => $manage,
