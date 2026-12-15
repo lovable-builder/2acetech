@@ -17,6 +17,7 @@ class Ace_Hub_Orders {
 	const PROBLEMS = 'ace_hub_problems';
 	const MAX_AGE  = DAY_IN_SECONDS;
 	const BACKFILL = 'ace_hub_refunds_backfilled';
+	const PRICES   = 'ace_hub_prices_backfilled';
 
 	public static function hooks(): void {
 		add_action( 'woocommerce_order_status_processing', array( __CLASS__, 'push' ), 20, 1 );
@@ -292,6 +293,45 @@ class Ace_Hub_Orders {
 			foreach ( $refunds as $refund_id ) {
 				self::refunded( (int) $id, (int) $refund_id );
 			}
+		}
+	}
+
+	/**
+	 * Once: send the sale prices of orders that went to 2ACE before this shop shared prices (before 0.8.0), last 120 days, so the
+	 * seller's statement shows what they sold for. 2ACE fills only lines without a price and never changes one, so a repeat is
+	 * harmless; the run is marked done only when 2ACE answered every call, otherwise it tries again in 5 minutes.
+	 */
+	public static function backfill_prices(): void {
+		if ( get_option( self::PRICES ) ) {
+			return;
+		}
+		$done = true;
+		$ids  = wc_get_orders( array( 'limit' => 300, 'meta_key' => '_ace_parts', 'meta_compare' => 'EXISTS', 'date_created' => '>' . ( time() - 120 * DAY_IN_SECONDS ), 'return' => 'ids' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		foreach ( (array) $ids as $id ) {
+			$o = wc_get_order( $id );
+			if ( ! $o || 'PLN' !== $o->get_currency() ) {
+				continue;
+			}
+			$parts     = self::parts( $o );
+			list( $by ) = self::split( $o );
+			$m         = self::money( $o );
+			foreach ( $by as $seller => $skus ) {
+				$key = empty( $parts[ $seller ]['ref'] ) ? '' : Ace_Hub_Vault::key( (string) $seller );
+				if ( '' === $key ) {
+					continue; // never reached the warehouse, or the seller is no longer connected
+				}
+				$lines = array();
+				foreach ( $skus as $sku => $qty ) {
+					$lines[] = array( 'sku' => (string) $sku, 'qty' => (int) $qty ) + self::price( $o, (float) ( $m[ $seller ][ $sku ][0] ?? 0 ), (float) ( $m[ $seller ][ $sku ][1] ?? 0 ) );
+				}
+				$res = Ace_Hub_Client::order_prices( $key, self::ext( $o ), array( 'currency' => 'PLN', 'lines' => $lines ) );
+				if ( is_wp_error( $res ) || $res[0] >= 500 || 429 === $res[0] ) {
+					$done = false; // 2ACE unreachable: the whole run is tried again in 5 minutes
+				}
+			}
+		}
+		if ( $done ) {
+			update_option( self::PRICES, time(), false );
 		}
 	}
 
