@@ -24,7 +24,7 @@ class Ace_Hub_Sync {
 		if ( ! Ace_Hub_Vault::any() ) {
 			return;
 		}
-		foreach ( array( array( 'Ace_Hub_Events', 'flush' ), array( 'Ace_Hub_Orders', 'retry_pending' ), array( 'Ace_Hub_Orders', 'backfill_refunds' ), array( 'Ace_Hub_Orders', 'sync_status' ), array( __CLASS__, 'stock' ) ) as $job ) {
+		foreach ( array( array( 'Ace_Hub_Events', 'flush' ), array( 'Ace_Hub_Orders', 'retry_pending' ), array( 'Ace_Hub_Orders', 'backfill_refunds' ), array( 'Ace_Hub_Orders', 'backfill_prices' ), array( 'Ace_Hub_Orders', 'sync_status' ), array( __CLASS__, 'stock' ) ) as $job ) {
 			try {
 				call_user_func( $job );
 			} catch ( Throwable $e ) {

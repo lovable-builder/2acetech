@@ -68,6 +68,11 @@ class Ace_Hub_Client {
 		return self::request( 'POST', '/refunds', $body, $key, 'refund:' . (string) $body['external_ref'] );
 	}
 
+	/** Prices of an order sent before the shop shared them (contract v1.4). 2ACE fills only lines without a price. */
+	public static function order_prices( string $key, string $external_ref, array $body ) {
+		return self::request( 'POST', '/orders/' . rawurlencode( $external_ref ) . '/prices', $body, $key );
+	}
+
 	public static function return_create( string $key, array $body, string $idempotency_key ) {
 		return self::request( 'POST', '/returns', $body, $key, $idempotency_key );
 	}

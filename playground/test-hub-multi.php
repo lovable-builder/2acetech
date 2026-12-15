@@ -69,6 +69,13 @@ add_filter(
 			}
 			return $r( 201, array( 'external_ref' => $body['external_ref'], 'duplicate' => false ) );
 		}
+		if ( 'POST' === $args['method'] && preg_match( '#^/orders/([^/]+)/prices$#', $path ) ) {
+			if ( ! empty( $state['prices_down'] ) ) {
+				--$state['prices_down'];
+				return $r( 503, array( 'error' => array( 'code' => 'internal' ) ) );
+			}
+			return $r( 200, array( 'priced' => count( $body['lines'] ), 'already_priced' => 0 ) );
+		}
 		if ( preg_match( '#^/orders/([^/]+)/cancel$#', $path, $m ) ) {
 			return $r( 200, array( 'ok' => true ) );
 		}
@@ -306,6 +313,31 @@ try {
 	Ace_Hub_Orders::backfill_refunds();
 	$refs = array_map( function ( $c ) { return $c[3]['external_ref'] ?? ''; }, $by( 'POST', '/refunds' ) );
 	$ok( 'late reporting: only the newest refund counts as the whole-order refund', in_array( 'RF-' . $rb->get_id(), $refs, true ) && ! in_array( 'RF-' . $ra->get_id(), $refs, true ), $refs );
+
+	// 14. Version 0.8.3: sale prices of orders sent before prices were shared are sent once, as whole lines.
+	$o9 = wc_create_order( array( 'currency' => 'PLN' ) );
+	$o9->set_currency( 'PLN' );
+	$o9->set_address( array( 'first_name' => 'Jan', 'last_name' => 'Kowalski', 'address_1' => 'Prosta 1', 'postcode' => '00-001', 'city' => 'Warszawa', 'country' => 'PL', 'phone' => '500100200' ), 'billing' );
+	$i9 = $o9->add_product( wc_get_product( $mug ), 2 );
+	$o9->calculate_totals();
+	$o9->save();
+	$o9->update_status( 'processing' );
+	$it9  = $o9->get_item( $i9 );
+	$ext9 = 'WC-' . $o9->get_order_number();
+	delete_option( Ace_Hub_Orders::PRICES );
+	$state['prices_down'] = 1;
+	$calls = array();
+	Ace_Hub_Orders::backfill_prices();
+	$ok( '2ACE unreachable: the price catch-up is not marked done', ! get_option( Ace_Hub_Orders::PRICES ) );
+	$calls = array();
+	Ace_Hub_Orders::backfill_prices();
+	$pc = array_values( array_filter( $calls, function ( $c ) use ( $ext9 ) { return 'POST' === $c[0] && '/orders/' . $ext9 . '/prices' === $c[1]; } ) );
+	$want9 = array( array( 'sku' => 'MUG', 'qty' => 2, 'line_net' => number_format( (float) $it9->get_total(), 2, '.', '' ), 'line_gross' => number_format( (float) $it9->get_total() + (float) $it9->get_total_tax(), 2, '.', '' ), 'tax_percent' => '23', 'currency' => 'PLN' ) );
+	$ok( 'the catch-up sends the whole line price of an earlier order, with the seller key', 1 === count( $pc ) && 'key-one' === $pc[0][2] && $want9 === ( $pc[0][3]['lines'] ?? null ), $pc );
+	$ok( 'and is marked done', (bool) get_option( Ace_Hub_Orders::PRICES ) );
+	$calls = array();
+	Ace_Hub_Orders::backfill_prices();
+	$ok( 'the price catch-up runs only once', ! array_filter( $calls, function ( $c ) { return false !== strpos( $c[1], '/prices' ); } ) );
 } catch ( Throwable $e ) {
 	$out[] = 'FAIL exception: ' . $e->getMessage() . ' @ ' . basename( $e->getFile() ) . ':' . $e->getLine();
 }
