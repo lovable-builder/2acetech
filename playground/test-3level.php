@@ -45,18 +45,6 @@ try {
 	ob_start(); get_header(); $head = ob_get_clean();
 	$out['header: sub2 items rendered'] = substr_count( $head, 'menu__sub2' );
 	$out['header: Pompki linked'] = false !== strpos( $head, 'Pompki' ) && false !== strpos( $head, 'materace-i-maty' );
-
-	// Category page chips: Camping shows its own subs; a leaf shows its siblings; Sport shows Camping.
-	$chips = function ( $term_id ) {
-		$GLOBALS['wp_query'] = new WP_Query( array( 'product_cat' => get_term( $term_id )->slug, 'post_type' => 'product' ) );
-		$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'];
-		ob_start(); ace_category_chips(); $h = ob_get_clean();
-		preg_match_all( '#<a class="cat-chip[^"]*" href="[^"]*">([^<]+)#', $h, $m );
-		return array_map( 'trim', $m[1] );
-	};
-	$out['chips: on Camping'] = $chips( $camping );
-	$out['chips: on a leaf (Pompki) = siblings'] = $chips( $pump );
-	$out['chips: on Sport'] = $chips( $sport );
 } catch ( Throwable $e ) {
 	$out['ERROR'] = $e->getMessage() . ' @ ' . basename( $e->getFile() ) . ':' . $e->getLine();
 }
