@@ -2,22 +2,27 @@
 /**
  * Google Cloud (Vertex AI) connection: service-account sign-in and the image-edit request.
  *
- * The service account JSON is pasted by the shop owner on the settings page and kept in one option that
- * is never printed back. Sign-in uses the standard JWT bearer flow (RS256) and the access token is cached.
+ * The service account JSON is pasted by the shop owner on the settings page and kept sealed (ACE_Secret_Box)
+ * in one option that is never printed back. Sign-in uses the standard JWT bearer flow (RS256) and the access token is cached.
  *
  * @package 2ace-photo-editor
  */
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/class-secret-box.php';
+
 class ACE_PE_Google {
 
 	const OPTION = 'ace_pe_settings';
 
-	/** Settings with defaults. */
+	/** Settings with defaults. The service account comes back as plain JSON; in the database it is sealed. */
 	public static function settings() {
-		return wp_parse_args(
-			get_option( self::OPTION, array() ),
+		$raw = get_option( self::OPTION, array() );
+		$raw = is_array( $raw ) ? $raw : array();
+		self::migrate( $raw );
+		$o       = wp_parse_args(
+			$raw,
 			array(
 				'sa'          => '',
 				'model'       => 'gemini-3-pro-image',
@@ -25,6 +30,25 @@ class ACE_PE_Google {
 				'daily_limit' => 40,
 			)
 		);
+		$o['sa'] = ACE_Secret_Box::open( $o['sa'] );
+		return $o;
+	}
+
+	/** The settings in the form kept in the database: the service account sealed. */
+	public static function save( $o ) {
+		$o['sa'] = ACE_Secret_Box::seal( isset( $o['sa'] ) ? $o['sa'] : '' );
+		update_option( self::OPTION, $o, false ); // Not autoloaded: it holds the private key.
+	}
+
+	/** First load after an update: a service account saved as plain text is sealed in place (once per request at most). */
+	private static function migrate( $raw ) {
+		static $done = false;
+		if ( $done || empty( $raw['sa'] ) || ACE_Secret_Box::is_sealed( $raw['sa'] ) || ! ACE_Secret_Box::available() ) {
+			return;
+		}
+		$done = true;
+		$raw['sa'] = ACE_Secret_Box::seal( $raw['sa'] );
+		update_option( self::OPTION, $raw, false );
 	}
 
 	/** Decoded service account, or null when not (correctly) set. */

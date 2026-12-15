@@ -8,6 +8,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/class-secret-box.php';
+
 class ACE_PC_Settings {
 
 	const OPTION = 'ace_pc_settings';
@@ -17,6 +19,7 @@ class ACE_PC_Settings {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register' ) );
+		add_action( 'admin_init', array( __CLASS__, 'get' ) ); // Seals API keys saved as plain text by an older version.
 		add_action( 'wp_ajax_ace_pc_clean', array( __CLASS__, 'ajax_clean' ) );
 		add_action( 'wp_ajax_ace_pc_test', array( __CLASS__, 'ajax_test' ) );
 		add_action( 'wp_ajax_ace_pc_recat', array( __CLASS__, 'ajax_recat' ) );
@@ -29,8 +32,18 @@ class ACE_PC_Settings {
 		add_action( 'init', array( __CLASS__, 'ensure_schedule' ) );
 	}
 
-	/** Settings with defaults. */
+	/** Settings with defaults; the API keys come back plain (they are sealed in the database). */
 	public static function get() {
+		static $checked = false;
+		if ( ! $checked ) {
+			$checked = true;
+			self::migrate();
+		}
+		return self::read();
+	}
+
+	/** The saved settings with every API key opened. No side effects. */
+	private static function read() {
 		$o = wp_parse_args(
 			get_option( self::OPTION, array() ),
 			array(
@@ -42,8 +55,39 @@ class ACE_PC_Settings {
 				'sku_prefix' => '2AC-',
 			)
 		);
-		$o['api_key'] = isset( $o['keys'][ $o['provider'] ] ) ? $o['keys'][ $o['provider'] ] : '';
+		$keys = array();
+		foreach ( is_array( $o['keys'] ) ? $o['keys'] : array() as $provider => $key ) {
+			$keys[ $provider ] = ACE_Secret_Box::open( $key );
+		}
+		$o['keys']    = $keys;
+		$o['api_key'] = isset( $keys[ $o['provider'] ] ) ? $keys[ $o['provider'] ] : '';
 		return $o;
+	}
+
+	/** The settings as kept in the database: every API key sealed. */
+	private static function pack( $o ) {
+		$keys = array();
+		foreach ( is_array( $o['keys'] ) ? $o['keys'] : array() as $provider => $key ) {
+			$keys[ $provider ] = ACE_Secret_Box::seal( $key );
+		}
+		$o['keys'] = $keys;
+		unset( $o['api_key'] );
+		return $o;
+	}
+
+	/** First load after an update: API keys saved as plain text are sealed in place. */
+	public static function migrate() {
+		$raw = get_option( self::OPTION, array() );
+		if ( ! ACE_Secret_Box::available() || ! is_array( $raw ) || empty( $raw['keys'] ) || ! is_array( $raw['keys'] ) ) {
+			return;
+		}
+		foreach ( $raw['keys'] as $key ) {
+			if ( is_string( $key ) && '' !== $key && ! ACE_Secret_Box::is_sealed( $key ) ) {
+				update_option( self::OPTION, self::pack( self::read() ) );
+				self::log( 'API keys moved to encrypted storage' );
+				return;
+			}
+		}
 	}
 
 	public static function log( $line ) {
@@ -115,21 +159,33 @@ class ACE_PC_Settings {
 	}
 
 	public static function sanitize( $in ) {
-		$old      = self::get();
+		$in       = is_array( $in ) ? $in : array();
+		$old      = self::read();
 		$provider = isset( $in['provider'] ) && 'anthropic' === $in['provider'] ? 'anthropic' : 'deepseek';
 		$keys     = is_array( $old['keys'] ) ? $old['keys'] : array();
-		$key      = isset( $in['api_key'] ) ? trim( sanitize_text_field( $in['api_key'] ) ) : '';
+		// WordPress runs this callback a second time on the very first save; that call already carries the keys.
+		if ( isset( $in['keys'] ) && is_array( $in['keys'] ) ) {
+			foreach ( array( 'deepseek', 'anthropic' ) as $p ) {
+				$k = isset( $in['keys'][ $p ] ) ? trim( ACE_Secret_Box::open( sanitize_text_field( $in['keys'][ $p ] ) ) ) : '';
+				if ( '' !== $k ) {
+					$keys[ $p ] = $k;
+				}
+			}
+		}
+		$key = isset( $in['api_key'] ) ? trim( sanitize_text_field( $in['api_key'] ) ) : '';
 		if ( '' !== $key ) {
 			$keys[ $provider ] = $key; // An empty box keeps the saved key.
 		}
 		delete_transient( 'ace_pc_model' );
-		return array(
-			'provider'   => $provider,
-			'keys'       => $keys,
-			'model'      => isset( $in['model'] ) ? sanitize_text_field( $in['model'] ) : '',
-			'auto'       => empty( $in['auto'] ) ? 0 : 1,
-			'category'   => isset( $in['category'] ) ? sanitize_text_field( $in['category'] ) : $old['category'],
-			'sku_prefix' => isset( $in['sku_prefix'] ) ? sanitize_text_field( $in['sku_prefix'] ) : $old['sku_prefix'],
+		return self::pack(
+			array(
+				'provider'   => $provider,
+				'keys'       => $keys,
+				'model'      => isset( $in['model'] ) ? sanitize_text_field( $in['model'] ) : '',
+				'auto'       => empty( $in['auto'] ) ? 0 : 1,
+				'category'   => isset( $in['category'] ) ? sanitize_text_field( $in['category'] ) : $old['category'],
+				'sku_prefix' => isset( $in['sku_prefix'] ) ? sanitize_text_field( $in['sku_prefix'] ) : $old['sku_prefix'],
+			)
 		);
 	}
 

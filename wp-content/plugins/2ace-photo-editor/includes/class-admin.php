@@ -13,6 +13,7 @@ class ACE_PE_Admin {
 	const PAGE = 'ace-photo-editor';
 
 	public static function init() {
+		add_action( 'admin_init', array( 'ACE_PE_Google', 'settings' ) ); // Seals a service account saved as plain text by an older version.
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_post_ace_pe_save', array( __CLASS__, 'save_settings' ) );
 		add_action( 'wp_ajax_ace_pe_edit', array( __CLASS__, 'ajax_edit' ) );
@@ -64,7 +65,7 @@ class ACE_PE_Admin {
 		$o['model']       = preg_replace( '/[^a-zA-Z0-9._-]/', '', isset( $_POST['ace_pe_model'] ) ? wp_unslash( $_POST['ace_pe_model'] ) : $o['model'] ) ?: 'gemini-3-pro-image'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$o['location']    = preg_replace( '/[^a-z0-9-]/', '', strtolower( isset( $_POST['ace_pe_location'] ) ? wp_unslash( $_POST['ace_pe_location'] ) : $o['location'] ) ) ?: 'global'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$o['daily_limit'] = max( 1, min( 500, absint( $_POST['ace_pe_limit'] ?? $o['daily_limit'] ) ) );
-		update_option( ACE_PE_Google::OPTION, $o, false ); // Not autoloaded: it holds the private key.
+		ACE_PE_Google::save( $o );
 		wp_safe_redirect( admin_url( 'edit.php?post_type=product&page=' . self::PAGE . '&msg=' . $msg ) );
 		exit;
 	}
