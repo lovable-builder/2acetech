@@ -63,6 +63,11 @@ class Ace_Hub_Client {
 		return self::request( 'POST', '/orders', array( 'external_ref' => $external_ref, 'ship' => $ship, 'lines' => $lines ), $key );
 	}
 
+	/** A shop refund for one seller's lines (reporting only: 2ACE moves no money). Idempotency-Key is refund:{external_ref}. */
+	public static function refund_create( string $key, array $body ) {
+		return self::request( 'POST', '/refunds', $body, $key, 'refund:' . (string) $body['external_ref'] );
+	}
+
 	public static function return_create( string $key, array $body, string $idempotency_key ) {
 		return self::request( 'POST', '/returns', $body, $key, $idempotency_key );
 	}
@@ -102,6 +107,8 @@ class Ace_Hub_Client {
 			'unsupported_delivery'    => 'Ten sposób dostawy nie jest obsługiwany (tylko kurier)',
 			'fulfil_mode_unsupported' => 'Konto klienta w 2ACE nie obsługuje zamówień ze sklepu',
 			'order_not_cancellable'   => 'Magazyn już przygotowuje albo wysłał to zamówienie',
+			'refund_exceeds_order'    => 'Zwrot jest większy niż to, co zamówiono u tego sprzedawcy',
+			'idempotency_key_reuse'   => 'Ten zwrot został już wysłany z innymi pozycjami',
 		);
 		$detail = isset( $res[1]['error']['message'] ) ? sanitize_text_field( (string) $res[1]['error']['message'] ) : '';
 		if ( isset( $why[ $code ] ) ) {
