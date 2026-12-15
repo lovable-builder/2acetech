@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       2ACE Seller Hub
  * Description:       Connects this shop to 2ACE fulfilment (2ace.pl) for any number of sellers, each with its own one-time pairing code. Products and stock from 2ACE, publishing of listings 2ACE approved, stock sync, and orders that contain 2ACE products (each seller's part goes to the warehouse, tracking comes back). It never touches products or orders that are not from 2ACE.
- * Version:           0.8.1
+ * Version:           0.8.2
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            2ACE sp. z o.o.
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACE_HUB_VERSION', '0.8.1' );
+define( 'ACE_HUB_VERSION', '0.8.2' );
 if ( ! defined( 'ACE_HUB_API' ) ) {
 	// The Bridge API of 2ACE (contract: docs/bridge/contract.md). Public address, not a secret.
 	define( 'ACE_HUB_API', 'https://hvbcmilcjragrcezwzlo.supabase.co/functions/v1/bridge-api/v1' );
@@ -36,7 +36,9 @@ Ace_Hub_Orders::hooks();
 // Every 5 minutes: messages to 2ACE, order status and tracking, stock, and (if switched on) publishing approved listings.
 add_filter( 'cron_schedules', array( 'Ace_Hub_Sync', 'schedules' ) );
 add_action( Ace_Hub_Sync::CRON, array( 'Ace_Hub_Sync', 'tick' ) );
-add_action( 'admin_init', array( 'Ace_Hub_Sync', 'ensure_cron' ) );
+// On every request, not only in wp-admin: an update through the host's tools deactivates the plugin, which clears the job,
+// and it must come back without anyone opening wp-admin. Cheap: one look at the cron list.
+add_action( 'init', array( 'Ace_Hub_Sync', 'ensure_cron' ) );
 register_deactivation_hook( __FILE__, function () {
 	wp_clear_scheduled_hook( Ace_Hub_Sync::CRON );
 } );
