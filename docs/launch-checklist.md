@@ -29,9 +29,14 @@ law), shows terms and privacy links in the footer, and shows no fake urgency.
 
 ## 3. Cookies and tracking (legal)
 
-The theme sets only essential cookies (cart, session). **Before** adding Google
-Analytics, Meta Pixel, ads, live chat or embedded video, install a consent
-plugin (Complianz, CookieYes or Cookiebot) and block those tools until consent.
+The theme has its own cookie banner and settings panel (`inc/consent.php`, cookie
+`ace_consent`, Google Consent Mode defaults to "denied"). The Meta Pixel
+(`inc/meta-pixel.php`) and Site Kit's "Sign in with Google" scripts wait for the
+visitor's marketing choice. **Before** adding any other tracking or third-party
+embed (Google Analytics, ads, live chat, embedded video), mark its script
+`type="text/plain" data-ace-consent="analytics|marketing"` (or check
+`ace_consent_allowed()` in PHP) so it also waits for consent, and update the
+cookie policy. A separate consent plugin is not needed and would duplicate the banner.
 
 ## 4. Prices and VAT (legal)
 
