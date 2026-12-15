@@ -26,7 +26,7 @@ add_filter(
 		$path = substr( $url, strlen( ACE_HUB_API ) );
 		$key  = isset( $args['headers']['Authorization'] ) ? substr( $args['headers']['Authorization'], 7 ) : '';
 		$body = isset( $args['body'] ) ? json_decode( $args['body'], true ) : null;
-		$calls[] = array( $args['method'], $path, $key, $body );
+		$calls[] = array( $args['method'], $path, $key, $body, (string) ( $args['headers']['Idempotency-Key'] ?? '' ) );
 		$r = function ( $code, $data ) {
 			return array( 'headers' => array(), 'body' => wp_json_encode( $data ), 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null );
 		};
@@ -61,6 +61,13 @@ add_filter(
 			$ref = ( 'key-one' === $key ? 'O-A' : 'O-B' ) . count( $state['orders'][ $key ] );
 			$state['orders'][ $key ][ $body['external_ref'] ] = array( 'external_ref' => $body['external_ref'], 'ref' => $ref, 'status' => 'allocated' );
 			return $r( 201, array( 'ref' => $ref, 'status' => 'allocated' ) );
+		}
+		if ( 'POST' === $args['method'] && '/refunds' === $path ) {
+			if ( ! empty( $state['refunds_down'] ) ) {
+				--$state['refunds_down'];
+				return $r( 503, array( 'error' => array( 'code' => 'internal' ) ) );
+			}
+			return $r( 201, array( 'external_ref' => $body['external_ref'], 'duplicate' => false ) );
 		}
 		if ( preg_match( '#^/orders/([^/]+)/cancel$#', $path, $m ) ) {
 			return $r( 200, array( 'ok' => true ) );
@@ -210,6 +217,55 @@ try {
 	$h = ob_get_clean();
 	unset( $_GET['seller'] );
 	$ok( 'one seller page shows its products and a disconnect button for that seller only', false !== strpos( $h, 'Wszyscy sprzedawcy' ) && false !== strpos( $h, 'Rozłącz tego sprzedawcę' ) && false !== strpos( $h, 'name="seller" value="s1"' ), substr( wp_strip_all_tags( $h ), 0, 300 ) );
+
+	// 12. Version 0.8: in a PLN shop each line carries what the buyer paid, and refunds are reported per seller (reporting only).
+	update_option( 'woocommerce_currency', 'PLN' );
+	update_option( 'woocommerce_calc_taxes', 'yes' );
+	update_option( 'woocommerce_prices_include_tax', 'yes' );
+	$rate_id = WC_Tax::_insert_tax_rate( array( 'tax_rate_country' => '', 'tax_rate' => '23.0000', 'tax_rate_name' => 'VAT', 'tax_rate_priority' => 1, 'tax_rate_compound' => 0, 'tax_rate_shipping' => 1, 'tax_rate_order' => 1, 'tax_rate_class' => '' ) );
+	$mp = wc_get_product( $mug );
+	$mp->set_regular_price( '49.99' );
+	$mp->set_stock_quantity( 50 );
+	$mp->save();
+	$o6 = wc_create_order( array( 'currency' => 'PLN' ) );
+	$o6->set_currency( 'PLN' );
+	$o6->set_address( array( 'first_name' => 'Jan', 'last_name' => 'Kowalski', 'address_1' => 'Prosta 1', 'postcode' => '00-001', 'city' => 'Warszawa', 'country' => 'PL', 'phone' => '500100200' ), 'billing' );
+	$item_id = $o6->add_product( wc_get_product( $mug ), 2 );
+	$o6->calculate_totals();
+	$o6->save();
+	$it  = $o6->get_item( $item_id );
+	$net = round( (float) $it->get_total(), 2 );
+	$tax = round( (float) $it->get_total_tax(), 2 );
+	$ok( 'the test order has VAT on its line', $tax > 0 && abs( $net + $tax - 99.98 ) < 0.011, array( $net, $tax ) );
+	$calls = array();
+	$o6->update_status( 'processing' );
+	$oc = $by( 'POST', '/orders' );
+	$want = array( 'sku' => 'MUG', 'qty' => 2, 'line_net' => number_format( $net, 2, '.', '' ), 'line_gross' => number_format( $net + $tax, 2, '.', '' ), 'tax_percent' => '23', 'currency' => 'PLN' );
+	$ok( 'the warehouse order line carries net, gross and VAT rate as the shop calculated them', 1 === count( $oc ) && array( $want ) === $oc[0][3]['lines'], $oc );
+
+	$calls = array();
+	$rf    = wc_create_refund( array( 'order_id' => $o6->get_id(), 'amount' => 49.99, 'line_items' => array( $item_id => array( 'qty' => 1, 'refund_total' => 40.64, 'refund_tax' => array( $rate_id => 9.35 ) ) ), 'refund_payment' => false, 'restock_items' => false ) );
+	$rc    = $by( 'POST', '/refunds' );
+	$ext6  = 'WC-' . $o6->get_order_number();
+	$ok( 'a refund with a product chosen is reported to that seller once, with its key and idempotency key', ! is_wp_error( $rf ) && 1 === count( $rc ) && 'key-one' === $rc[0][2] && 'RF-' . $rf->get_id() === $rc[0][3]['external_ref'] && 'refund:RF-' . $rf->get_id() === $rc[0][4] && $ext6 === $rc[0][3]['order_external_ref'], $rc );
+	$ok( 'the refunded line is sent with positive amounts', array( array( 'sku' => 'MUG', 'qty' => 1, 'line_net' => '40.64', 'line_gross' => '49.99', 'tax_percent' => '23', 'currency' => 'PLN' ) ) === ( $rc[0][3]['lines'] ?? null ), $rc[0][3] ?? null );
+
+	$calls = array();
+	$rf2   = wc_create_refund( array( 'order_id' => $o6->get_id(), 'amount' => 5, 'refund_payment' => false ) );
+	$notes = wp_json_encode( wc_get_order_notes( array( 'order_id' => $o6->get_id() ) ), JSON_UNESCAPED_UNICODE );
+	$ok( 'a part refund without products is not guessed: nothing is sent and the order gets a note', ! $by( 'POST', '/refunds' ) && false !== strpos( $notes, 'bez wskazania produktów' ), $by( 'POST', '/refunds' ) );
+
+	$calls = array();
+	$state['refunds_down'] = 1;
+	$left  = wc_get_order( $o6->get_id() )->get_remaining_refund_amount();
+	$rf3   = wc_create_refund( array( 'order_id' => $o6->get_id(), 'amount' => $left, 'refund_payment' => false ) );
+	$o6b   = wc_get_order( $o6->get_id() );
+	$ok( '2ACE unreachable: the refund waits to be sent again', 1 === count( $by( 'POST', '/refunds' ) ) && isset( ( (array) $o6b->get_meta( '_ace_refunds_pending' ) )[ $rf3->get_id() ]['s1'] ), $o6b->get_meta( '_ace_refunds_pending' ) );
+	$calls = array();
+	Ace_Hub_Orders::retry_pending();
+	$rc = $by( 'POST', '/refunds' );
+	$ok( 'the retry sends it and clears the waiting mark', 1 === count( $rc ) && '' === wc_get_order( $o6->get_id() )->get_meta( '_ace_refunds_pending' ), array( $rc, wc_get_order( $o6->get_id() )->get_meta( '_ace_refunds_pending' ) ) );
+	$ok( 'a full refund without products sends what was not refunded yet for each 2ACE line', array( array( 'sku' => 'MUG', 'qty' => 1, 'line_net' => number_format( $net - 40.64, 2, '.', '' ), 'line_gross' => number_format( $net + $tax - 49.99, 2, '.', '' ), 'tax_percent' => '23', 'currency' => 'PLN' ) ) === ( $rc[0][3]['lines'] ?? null ), $rc[0][3] ?? null );
 } catch ( Throwable $e ) {
 	$out[] = 'FAIL exception: ' . $e->getMessage() . ' @ ' . basename( $e->getFile() ) . ':' . $e->getLine();
 }

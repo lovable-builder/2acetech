@@ -5,8 +5,10 @@ defined( 'ABSPATH' ) || exit;
  * Shop orders <-> 2ACE warehouse, for every connected seller.
  * Only the lines of products that came from a 2ACE listing (meta _ace_hub_sku) go to 2ACE, each to the seller it belongs to
  * (meta _ace_hub_conn). An order with products of two sellers becomes two warehouse orders, one per seller, each followed
- * on its own. An order without 2ACE products is never touched. Money never travels: only the delivery address, phone and
- * what to pick. Never auto-refunds: a cancelled or refused order is reported to the shop admin, who decides.
+ * on its own. An order without 2ACE products is never touched. Money never moves through 2ACE: besides the delivery address,
+ * phone and what to pick, each line carries what the buyer paid for it and each shop refund is reported, so the seller's
+ * statement in 2ACE shows sales and refunds (reporting only, decision D22). Never auto-refunds: a cancelled or refused order
+ * is reported to the shop admin, who decides.
  *
  * The order keeps one "part" per seller in the meta _ace_parts:
  *   seller id => { ref, status, open, hold, pending, error, tracking, carrier }
@@ -19,6 +21,41 @@ class Ace_Hub_Orders {
 		add_action( 'woocommerce_order_status_processing', array( __CLASS__, 'push' ), 20, 1 );
 		add_action( 'woocommerce_order_status_cancelled', array( __CLASS__, 'cancel' ), 20, 1 );
 		add_action( 'woocommerce_order_status_refunded', array( __CLASS__, 'cancel' ), 20, 1 );
+		add_action( 'woocommerce_order_refunded', array( __CLASS__, 'refunded' ), 20, 2 );
+	}
+
+	/** Money as the API wants it: a string with two decimals and a dot. */
+	private static function amount( float $v ): string {
+		return number_format( round( abs( $v ), 2 ), 2, '.', '' );
+	}
+
+	/** The price fields of a line: net and VAT as the shop calculated them (discounts included). Empty when the shop is not in PLN. */
+	private static function price( WC_Order $o, float $net, float $tax ): array {
+		if ( 'PLN' !== $o->get_currency() ) {
+			return array();
+		}
+		$net = round( abs( $net ), 2 );
+		$tax = round( abs( $tax ), 2 );
+		return array(
+			'line_net'    => self::amount( $net ),
+			'line_gross'  => self::amount( $net + $tax ),
+			'tax_percent' => $net > 0 ? (string) (int) round( $tax / $net * 100 ) : '0', // Polish rates are whole numbers: 23, 8, 5, 0
+			'currency'    => 'PLN',
+		);
+	}
+
+	/** [ seller => [ sku => [ net, tax ] ] ]: what the buyer paid for each 2ACE line. */
+	private static function money( WC_Order $order ): array {
+		$m = array();
+		foreach ( $order->get_items() as $item ) {
+			list( $seller, $sku ) = self::owner_of( $item );
+			if ( '' === $sku || '' === $seller ) {
+				continue;
+			}
+			$m[ $seller ][ $sku ][0] = ( $m[ $seller ][ $sku ][0] ?? 0 ) + (float) $item->get_total();
+			$m[ $seller ][ $sku ][1] = ( $m[ $seller ][ $sku ][1] ?? 0 ) + (float) $item->get_total_tax();
+		}
+		return $m;
 	}
 
 	/** [ seller, sku ] of an order line; [ '', '' ] when the product is not a 2ACE product. */
@@ -135,6 +172,7 @@ class Ace_Hub_Orders {
 		}
 		$parts = self::parts( $order );
 		$ext   = self::ext( $order );
+		$money = self::money( $order );
 		$touch = false;
 		foreach ( $by as $seller => $lines ) {
 			$part = $parts[ $seller ] ?? array();
@@ -151,7 +189,8 @@ class Ace_Hub_Orders {
 			}
 			$out = array();
 			foreach ( $lines as $sku => $qty ) {
-				$out[] = array( 'sku' => (string) $sku, 'qty' => $qty );
+				$paid  = $money[ $seller ][ $sku ] ?? array( 0, 0 );
+				$out[] = array( 'sku' => (string) $sku, 'qty' => $qty ) + self::price( $order, (float) $paid[0], (float) $paid[1] );
 			}
 			$who = self::name( (string) $seller );
 			$res = Ace_Hub_Client::order_create( $key, $ext, self::ship( $order ), $out );
@@ -225,6 +264,132 @@ class Ace_Hub_Orders {
 		foreach ( (array) $orders as $id ) {
 			self::push( $id );
 		}
+		$orders = wc_get_orders( array( 'limit' => 50, 'meta_key' => '_ace_refunds_pending', 'meta_compare' => 'EXISTS', 'return' => 'ids' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		foreach ( (array) $orders as $id ) {
+			$o    = wc_get_order( $id );
+			$wait = $o ? $o->get_meta( '_ace_refunds_pending' ) : array();
+			foreach ( is_array( $wait ) ? array_keys( $wait ) : array() as $refund_id ) {
+				self::refunded( (int) $id, (int) $refund_id );
+			}
+		}
+	}
+
+	/** [ item id => [ qty, net, tax ] ] refunded for each line by the order's refunds, leaving one refund out. */
+	private static function refunded_before( WC_Order $order, int $except ): array {
+		$r = array();
+		foreach ( $order->get_refunds() as $refund ) {
+			if ( (int) $refund->get_id() === $except ) {
+				continue;
+			}
+			foreach ( $refund->get_items() as $ri ) {
+				$id       = (int) $ri->get_meta( '_refunded_item_id' );
+				$r[ $id ] = array(
+					( $r[ $id ][0] ?? 0 ) + abs( (int) $ri->get_quantity() ),
+					( $r[ $id ][1] ?? 0 ) + abs( (float) $ri->get_total() ),
+					( $r[ $id ][2] ?? 0 ) + abs( (float) $ri->get_total_tax() ),
+				);
+			}
+		}
+		return $r;
+	}
+
+	/**
+	 * The shop refunded money: report it to 2ACE, seller by seller, for that seller's lines only. Reporting only: 2ACE does not
+	 * move money. A refund with products chosen sends those lines. A refund without products counts only when it refunds the
+	 * whole order (then every 2ACE line not refunded yet goes); otherwise the admin gets a note, because there is no way to
+	 * know which products it was for. Safe to repeat: 2ACE knows each refund by its number (RF-{refund id}).
+	 */
+	public static function refunded( $order_id, $refund_id ): void {
+		$order  = wc_get_order( $order_id );
+		$refund = $refund_id ? wc_get_order( $refund_id ) : null;
+		if ( ! $order || ! $refund instanceof WC_Order_Refund || 'PLN' !== $order->get_currency() ) {
+			return;
+		}
+		$parts = self::parts( $order );
+		if ( ! $parts ) {
+			return; // never sent to 2ACE: nothing to report
+		}
+		$lines = array(); // seller => [ sku => [ qty, net, tax ] ]
+		$add   = function ( $item, int $qty, float $net, float $tax ) use ( &$lines ) {
+			list( $seller, $sku ) = self::owner_of( $item );
+			if ( '' === $sku || '' === $seller || ( $net <= 0 && $tax <= 0 && $qty <= 0 ) ) {
+				return;
+			}
+			$c                        = $lines[ $seller ][ $sku ] ?? array( 0, 0, 0 );
+			$lines[ $seller ][ $sku ] = array( $c[0] + $qty, $c[1] + $net, $c[2] + $tax );
+		};
+		$items = $refund->get_items();
+		if ( $items ) {
+			foreach ( $items as $ri ) {
+				$orig = $order->get_item( (int) $ri->get_meta( '_refunded_item_id' ) );
+				if ( $orig ) {
+					$add( $orig, abs( (int) $ri->get_quantity() ), abs( (float) $ri->get_total() ), abs( (float) $ri->get_total_tax() ) );
+				}
+			}
+		} elseif ( $order->get_remaining_refund_amount() <= 0 ) {
+			$before = self::refunded_before( $order, (int) $refund->get_id() );
+			foreach ( $order->get_items() as $id => $item ) {
+				$b = $before[ (int) $id ] ?? array( 0, 0, 0 );
+				$add( $item, max( 0, (int) $item->get_quantity() - $b[0] ), max( 0, (float) $item->get_total() - $b[1] ), max( 0, (float) $item->get_total_tax() - $b[2] ) );
+			}
+		} else {
+			foreach ( $parts as $p ) {
+				if ( ! empty( $p['ref'] ) ) {
+					$order->add_order_note( '2ACE: zwrot ' . wc_price( abs( (float) $refund->get_amount() ) ) . ' bez wskazania produktów nie trafi do zestawienia sprzedawcy w 2ACE. Aby był liczony, przy zwrocie wpisz ilości lub kwoty przy produktach.' );
+					return;
+				}
+			}
+			return;
+		}
+		$ext     = 'RF-' . $refund->get_id();
+		$pending = $order->get_meta( '_ace_refunds_pending' );
+		$pending = is_array( $pending ) ? $pending : array(); // refund id => [ seller => first try ]
+		$left    = array();
+		foreach ( $lines as $seller => $skus ) {
+			if ( empty( $parts[ $seller ]['ref'] ) ) {
+				continue; // this seller's part never reached the warehouse
+			}
+			$key = Ace_Hub_Vault::key( (string) $seller );
+			$who = self::name( (string) $seller );
+			if ( '' === $key ) {
+				$order->add_order_note( '2ACE (' . $who . '): sprzedawca nie jest już połączony, zwrot nie trafi do jego zestawienia.' );
+				continue;
+			}
+			$body = array( 'external_ref' => $ext, 'order_external_ref' => self::ext( $order ), 'refunded_at' => $refund->get_date_created() ? $refund->get_date_created()->format( DATE_ATOM ) : null, 'currency' => 'PLN', 'lines' => array() );
+			foreach ( $skus as $sku => $v ) {
+				$body['lines'][] = array( 'sku' => (string) $sku, 'qty' => (int) $v[0] ) + self::price( $order, (float) $v[1], (float) $v[2] );
+			}
+			$res = Ace_Hub_Client::refund_create( $key, $body );
+			if ( is_wp_error( $res ) || $res[0] >= 500 || 429 === $res[0] || 404 === $res[0] ) { // 404: a 2ACE server not updated yet, or the order not there yet
+				$first = (int) ( $pending[ $refund_id ][ $seller ] ?? 0 );
+				if ( $first && time() - $first > self::MAX_AGE ) {
+					self::problem( 'refund', self::ext( $order ), $who . ': 2ACE nie przyjmuje zwrotu ' . $ext . ' od 24 godzin. Zwrot nie trafi do zestawienia sprzedawcy; daj znać 2ACE.', (int) $order->get_id() );
+					continue;
+				}
+				$left[ $seller ] = $first ? $first : time(); // try again every 5 minutes for 24 hours
+				continue;
+			}
+			if ( 200 === $res[0] || 201 === $res[0] ) {
+				if ( empty( $res[1]['duplicate'] ) ) {
+					$order->add_order_note( sprintf( '2ACE (%s): zwrot %s zapisany w zestawieniu sprzedawcy.', $who, $ext ) );
+				}
+				continue;
+			}
+			$msg = Ace_Hub_Client::message( $res );
+			$order->add_order_note( '2ACE (' . $who . ') nie przyjęło zwrotu ' . $ext . ': ' . $msg );
+			self::problem( 'refund', self::ext( $order ), $who . ': zwrot ' . $ext . ' nie trafił do 2ACE: ' . $msg, (int) $order->get_id() );
+		}
+		if ( $left ) {
+			$pending[ $refund_id ] = $left;
+		} else {
+			unset( $pending[ $refund_id ] );
+		}
+		if ( $pending ) {
+			$order->update_meta_data( '_ace_refunds_pending', $pending );
+		} else {
+			$order->delete_meta_data( '_ace_refunds_pending' );
+		}
+		$order->save();
 	}
 
 	/** The shop order was cancelled or refunded: tell 2ACE, seller by seller, if the goods have not been picked yet. */
