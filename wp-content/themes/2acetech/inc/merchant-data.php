@@ -9,8 +9,12 @@
  *  - Product offers: shipping (free, Poland only, dispatch time, transit time) and the return policy
  *    (14 days, customer pays the return shipping, full refund, link to the returns page).
  *
- * The numbers are the ones in the published "Dostawa i płatności" and "Zwroty" pages. If those pages
- * change, change them here too (or use the filters ace_merchant_shipping / ace_merchant_returns).
+ * This file is the one place for the shipping and return numbers in code: the Google markup, the expected
+ * delivery date in Google Customer Reviews and the pop-up presets all read ace_merchant_shipping() and
+ * ace_merchant_returns() (or the filters of the same names). The published "Dostawa i płatności" and
+ * "Zwroty" pages and the fixed English strings in the trust bar, product page and withdrawal page are
+ * texts a lawyer owns, so they stay as written; playground/test-policy-facts.php fails when any of them
+ * disagrees with the numbers here. Change a number in the page and here together, then run that test.
  *
  * @package 2acetech
  */

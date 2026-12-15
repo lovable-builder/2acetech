@@ -13,6 +13,9 @@ defined( 'ABSPATH' ) || exit;
  */
 function acepu_presets() {
 	$consent = 'Chcę otrzymać jednorazowy kod rabatowy na podany adres e-mail. Administratorem danych jest 2ACE sp. z o.o.; adres e-mail wykorzystamy wyłącznie do wysłania kodu.';
+	// Delivery times come from the theme's single source (ace_merchant_shipping()); the literal is only for a site without the theme.
+	$ship    = function_exists( 'ace_merchant_shipping' ) ? ace_merchant_shipping() : array( 'transit_min' => 2, 'transit_max' => 5 );
+	$transit = sprintf( 'Wysyłka w %d–%d dni roboczych.', (int) $ship['transit_min'], (int) $ship['transit_max'] );
 	$news    = 'Chcę też otrzymywać newsletter z ofertami 2ACE (zgodę mogę cofnąć w każdej chwili).';
 	return array(
 		'welcome'   => array(
@@ -96,7 +99,7 @@ function acepu_presets() {
 			'title' => 'Pasek: bezpłatna dostawa',
 			'set'   => array(
 				'layout' => 'bar', 'eyebrow' => '', 'headline' => 'Bezpłatna dostawa kurierem na terenie całej Polski',
-				'text' => 'Wysyłka w 2–5 dni roboczych.', 'cta_label' => 'Zobacz sklep',
+				'text' => $transit, 'cta_label' => 'Zobacz sklep',
 				'bg' => '#0b0b0d', 'fg' => '#ffffff', 'accent' => '#f50505', 'accent_fg' => '#ffffff',
 				'mode' => 'info', 'triggers' => array( 'time' ), 'delay' => 4, 'freq' => 'session', 'width' => 1000,
 			),
