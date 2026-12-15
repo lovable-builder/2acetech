@@ -294,14 +294,24 @@ class ACE_PC_Settings {
 		<?php
 	}
 
-	public static function ajax_clean() {
+	/** Every AJAX handler: valid nonce, then the capability; long jobs also get more run time. */
+	private static function ajax_guard( $long = false ) {
 		check_ajax_referer( 'ace_pc' );
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			wp_send_json_error( 'Not allowed' );
 		}
-		if ( function_exists( 'set_time_limit' ) ) {
+		if ( $long && function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 280 ); // phpcs:ignore
 		}
+	}
+
+	/** IDs of all products the batch tools walk through, oldest first. */
+	private static function all_product_ids() {
+		return get_posts( array( 'post_type' => 'product', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'posts_per_page' => -1, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids', 'no_found_rows' => true ) );
+	}
+
+	public static function ajax_clean() {
+		self::ajax_guard( true );
 		try {
 			wp_send_json_success( self::run_one( absint( $_POST['id'] ?? 0 ) ) );
 		} catch ( Exception $e ) {
@@ -310,10 +320,7 @@ class ACE_PC_Settings {
 	}
 
 	public static function ajax_test() {
-		check_ajax_referer( 'ace_pc' );
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error( 'Not allowed' );
-		}
+		self::ajax_guard();
 		$o = self::get();
 		try {
 			$ids = ACE_PC_Cleaner::list_models( $o );
@@ -324,14 +331,8 @@ class ACE_PC_Settings {
 	}
 
 	public static function ajax_recat() {
-		check_ajax_referer( 'ace_pc' );
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error( 'Not allowed' );
-		}
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 280 ); // phpcs:ignore
-		}
-		$all = get_posts( array( 'post_type' => 'product', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'posts_per_page' => -1, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids', 'no_found_rows' => true ) );
+		self::ajax_guard( true );
+		$all = self::all_product_ids();
 		$off = absint( $_POST['offset'] ?? 0 );
 		$batch = array_slice( $all, $off, 15 );
 		try {
@@ -347,14 +348,8 @@ class ACE_PC_Settings {
 	}
 
 	public static function ajax_sales() {
-		check_ajax_referer( 'ace_pc' );
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error( 'Not allowed' );
-		}
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 280 ); // phpcs:ignore
-		}
-		$all   = get_posts( array( 'post_type' => 'product', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'posts_per_page' => -1, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids', 'no_found_rows' => true ) );
+		self::ajax_guard( true );
+		$all   = self::all_product_ids();
 		$off   = absint( $_POST['offset'] ?? 0 );
 		$batch = array_slice( $all, $off, 10 );
 		$done  = ACE_PC_Cleaner::drop_importer_sales( $batch );
@@ -365,14 +360,8 @@ class ACE_PC_Settings {
 	}
 
 	public static function ajax_brands() {
-		check_ajax_referer( 'ace_pc' );
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error( 'Not allowed' );
-		}
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 280 ); // phpcs:ignore
-		}
-		$all   = get_posts( array( 'post_type' => 'product', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'posts_per_page' => -1, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids', 'no_found_rows' => true ) );
+		self::ajax_guard( true );
+		$all   = self::all_product_ids();
 		$off   = absint( $_POST['offset'] ?? 0 );
 		$batch = array_slice( $all, $off, 15 );
 		try {
