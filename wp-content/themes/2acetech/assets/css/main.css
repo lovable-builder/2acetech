@@ -865,7 +865,9 @@ a.brand:hover { color: var(--ink); }
 .footer__tagline { max-width: 340px; margin: 18px 0 20px; }
 /* Mascot in the empty space beside the tagline and contact lines. Out of the flow, so it never makes the footer taller. */
 .footer__brand { position: relative; }
-.footer__mascot { position: absolute; right: 0; top: 60px; height: 190px; width: auto; pointer-events: none; }
+/* ".site-footer .footer__mascot": WooCommerce's ".woocommerce img { height: auto }" is stronger than a single class, so on shop,
+   category and product pages the mascot came out full size and covered the footer text. */
+.site-footer .footer__mascot { position: absolute; right: 0; top: 60px; height: 190px; width: auto; max-width: none; pointer-events: none; }
 @media (max-width: 960px) { .footer__mascot { display: none; } }
 .footer__contact { display: grid; gap: 10px; margin-bottom: 20px; }
 .footer__contact li { display: flex; align-items: flex-start; gap: 12px; }
