@@ -23,6 +23,7 @@ function ace_ver( $rel ) {
 	return file_exists( $file ) ? (string) filemtime( $file ) : ACE_VERSION;
 }
 
+require_once ACE_DIR . '/inc/rate-limit.php';
 require_once ACE_DIR . '/inc/art.php';
 require_once ACE_DIR . '/inc/demo-data.php';
 require_once ACE_DIR . '/inc/template-tags.php';

@@ -159,6 +159,33 @@ add_action( 'woocommerce_email_after_order_table', 'ace_withdrawal_email_link', 
 /* Stored declarations ------------------------------------------------------ */
 
 /**
+ * Capabilities of the withdrawal post type. A declaration holds the consumer's name, e-mail and
+ * order number, so only shop managers (and administrators) may read or change it. With the default
+ * "post" capabilities every Editor and Author could open them.
+ *
+ * @return array
+ */
+function ace_withdrawal_capabilities() {
+	$manage = 'manage_woocommerce';
+	return array(
+		'edit_post'              => $manage,
+		'read_post'              => $manage,
+		'delete_post'            => $manage,
+		'edit_posts'             => $manage,
+		'edit_others_posts'      => $manage,
+		'delete_posts'           => $manage,
+		'publish_posts'          => $manage,
+		'read_private_posts'     => $manage,
+		'delete_private_posts'   => $manage,
+		'delete_published_posts' => $manage,
+		'delete_others_posts'    => $manage,
+		'edit_private_posts'     => $manage,
+		'edit_published_posts'   => $manage,
+		'create_posts'           => 'do_not_allow', // Only the website form creates them.
+	);
+}
+
+/**
  * "Withdrawals" in the admin menu: one entry per declaration, visible to shop
  * managers only.
  */
@@ -180,7 +207,7 @@ function ace_register_withdrawal_type() {
 			'supports'        => array( 'title', 'editor' ),
 			'capability_type' => 'post',
 			'map_meta_cap'    => true,
-			'capabilities'    => array( 'create_posts' => 'do_not_allow' ), // Only the website form creates them.
+			'capabilities'    => ace_withdrawal_capabilities(),
 		)
 	);
 }
@@ -208,9 +235,7 @@ function ace_handle_withdrawal() {
 		$done( 'error' );
 	}
 
-	$ip_key = 'ace_wd_' . md5( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x' );
-	$count  = (int) get_transient( $ip_key );
-	if ( $count >= 10 ) {
+	if ( ace_rate_exceeded( 'wd', 10 ) ) {
 		$done( 'limit' );
 	}
 
@@ -223,7 +248,7 @@ function ace_handle_withdrawal() {
 		$done( 'invalid' );
 	}
 
-	set_transient( $ip_key, $count + 1, HOUR_IN_SECONDS );
+	ace_rate_hit( 'wd' );
 
 	$now   = time();
 	$when  = wp_date( 'Y-m-d H:i:s T', $now );
