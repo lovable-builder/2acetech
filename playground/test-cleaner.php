@@ -95,7 +95,7 @@ try {
 try {
 	wp_set_current_user( 1 ); require_once ABSPATH . 'wp-admin/includes/template.php'; require_once ABSPATH . 'wp-admin/includes/plugin.php';
 	ob_start(); ACE_PC_Settings::page(); $html = ob_get_clean();
-	$out['settings_page'] = array( 'bytes' => strlen( $html ), 'has_waiting_heading' => false !== strpos( $html, 'Waiting for cleanup' ), 'has_key_notice' => false !== strpos( $html, 'Anthropic API key' ), 'lists_import' => false !== strpos( $html, 'Neon Rope Lights' ) );
+	$out['settings_page'] = array( 'bytes' => strlen( $html ), 'has_waiting_heading' => false !== strpos( $html, 'Waiting for cleanup' ), 'has_key_notice' => false !== strpos( $html, 'Step 1: paste your API key' ), 'lists_import' => false !== strpos( $html, 'Neon Rope Lights' ) );
 	ACE_PC_Settings::cron(); $out['cron_without_key'] = 'ok (did nothing)';
 	$no_key = null;
 	try { ACE_PC_Cleaner::clean( $pid ); } catch ( Exception $e ) { $no_key = $e->getMessage(); }

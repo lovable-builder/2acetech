@@ -1,5 +1,10 @@
 <?php
 $out = array();
+// A Polish store, as on the live shop. Playground cannot install the pl_PL language pack (so the WPLANG
+// option is dropped and the locale stays en_US); load the theme's own Polish file by hand instead.
+update_option( 'woocommerce_currency', 'PLN' ); update_option( 'woocommerce_currency_pos', 'right_space' );
+update_option( 'woocommerce_price_thousand_sep', ' ' ); update_option( 'woocommerce_price_decimal_sep', ',' );
+unload_textdomain( '2acetech' ); load_textdomain( '2acetech', get_template_directory() . '/languages/pl_PL.mo' );
 $p = new WC_Product_Variable(); $p->set_name('T'); $p->set_status('publish');
 $a = new WC_Product_Attribute(); $a->set_name('Rozmiar'); $a->set_options(array('S','L')); $a->set_visible(true); $a->set_variation(true);
 $p->set_attributes(array($a)); $id = $p->save();
