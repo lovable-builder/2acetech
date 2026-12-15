@@ -1,6 +1,6 @@
 # 2acetech: system design
 
-Status: written 15 Dec 2026 from the code at the tip of `add-start-script` (058675b) plus the cleanup commits on `cleanup/2acetech-20261215`. Everything below was read in the code unless marked **unverified**. Production (Hostinger, the live database, the live Supabase project) was not touched or inspected.
+Status: written 15 Dec 2026 from the code at the tip of `add-start-script` (058675b) plus the cleanup commits on `cleanup/2acetech-20261215`; updated the same day for the second pass (`cleanup/tech-dedup-20261215`, see section 12). Everything below was read in the code unless marked **unverified**. Production (Hostinger, the live database, the live Supabase project) was not touched or inspected.
 
 ## 1. Purpose and audience
 
@@ -55,7 +55,7 @@ Runtime stack (from `package.json`, blueprints and plugin headers): WordPress la
 
 ### 3.1 Theme `inc/` by concern
 
-- Storefront: `home.php`, `customizer*.php`, `banner.php`, `category-hero.php`, `categories.php`, `mega-menu.php`, `brands.php`, `brand-filter.php`, `shop-filters.php`, `product*.php`, `variable-price.php`, `deal.php`, `woocommerce.php`, `template-tags.php`, `art.php`, `demo-data.php` (demo content until a real product exists).
+- Storefront: `home.php`, `customizer*.php`, `banner.php`, `category-hero.php`, `categories.php` (also `ace_shop_category_args()`, the one definition of "visible categories"), `mega-menu.php`, `brands.php`, `shop-filters.php` (brand and category filtering; the old chips were removed), `product*.php`, `variable-price.php`, `deal.php`, `woocommerce.php`, `template-tags.php`, `art.php`, `demo-data.php` (demo content until a real product exists).
 - Customer-facing compliance: `consent.php` (cookie banner, Consent Mode), `legal.php`, `withdrawal.php` (EU electronic withdrawal function), `shipping-text.php`, `emails.php`, `merchant-data.php` (structured data for Google), `google-signin-consent.php`, `meta-pixel.php`, `seo.php`.
 - Forms: `contact.php`, `newsletter.php`, `withdrawal.php`, with the shared `rate-limit.php`.
 - Accounts and reviews: `account-switch.php`, `customer-reviews.php`.
@@ -70,11 +70,11 @@ There is no custom SQL in the theme. State lives in WordPress/WooCommerce tables
 | `ace_popup` post type, meta `_acepu` | `wp_posts`, `wp_postmeta` | popups | Pop-up definitions. |
 | `{prefix}acepu_stats` | custom table (day, event counters) | popups | Created with `dbDelta` on activation / `acepu_db` version bump. |
 | `{prefix}acepu_leads` | custom table | popups | **E-mail leads** with coupon, prize and the consent text shown. Personal data (GDPR). |
-| `ace_hub_sellers` | option | hub | List of connected sellers; each API key sealed with libsodium secretbox. Legacy `ace_hub_connection` is migrated on first run. |
+| `ace_hub_sellers` | option | hub | List of connected sellers; each API key sealed with libsodium secretbox (`Ace_Hub_Vault`, unchanged). Legacy `ace_hub_connection` is migrated on first run. |
 | `_ace_hub_conn`, `_ace_hub_sku` | product meta | hub | Which seller and 2ACE SKU a shop product belongs to. |
 | `ace_hub_problems`, `ace_hub_last_sync` | options | hub | Operator-visible failures and last cron time. |
-| `ace_pe_settings` | option | photo editor | Google service-account JSON (**stored unencrypted**, see risks). |
-| `ace_pc_settings` | option | product cleaner | Provider choice and API keys (**unencrypted**). |
+| `ace_pe_settings` | option | photo editor | Google service-account JSON, **sealed** (`ace1:` prefix, libsodium) since Photo Editor 1.2.1. |
+| `ace_pc_settings` | option | product cleaner | Provider choice; API keys **sealed** per provider since Product Cleaner 1.7.1. |
 | `acepu_settings`, `aceseas_settings` | options | popups, seasons | Admin settings. |
 | Theme mods | `theme_mods_2acetech` | theme | Store details, banners, scroll hero, etc. (Customizer). |
 | `ace_consent` | browser cookie (180 days) | theme | `version.analytics.marketing`; strictly necessary. |
@@ -109,7 +109,7 @@ All `admin_post_*` and `wp_ajax_*` handlers in the five plugins call `check_admi
 | Product Cleaner | `api.deepseek.com` or `api.anthropic.com` | API key | Product titles, descriptions, attributes |
 | Photo Editor / Popups AI | Google OAuth + Vertex AI | service-account JWT | Product photos, prompts |
 
-## 6. Seller Hub flows (plugin 0.7.2)
+## 6. Seller Hub flows (plugin 0.7.4)
 
 ```mermaid
 sequenceDiagram
@@ -148,30 +148,30 @@ sequenceDiagram
 
 | Name | Where | Purpose |
 |---|---|---|
-| `ACE_HUB_SECRET` | `wp-config.php` constant (64 hex) | Key for sealing Hub API keys. If absent, a key derived from the site salts is used, so changing the salts makes stored keys unreadable (re-pair). |
+| `ACE_HUB_SECRET` | `wp-config.php` constant (64 hex) | Key material for sealing Hub API keys, Cleaner API keys and the Photo Editor service account (each with its own context string). If absent, a key derived from the site salts is used, so changing the salts makes stored keys unreadable (re-pair the Hub; re-enter the Cleaner key and the service account). |
 | `ACE_HUB_API` | `wp-config.php` constant | Bridge base URL override. |
 | `ACE_META_PIXEL_ID` | `wp-config.php` constant or Customizer | Meta Pixel ID. |
-| `ace_pc_settings`, `ace_pe_settings` | options | LLM key, Google service account, entered in wp-admin. |
+| `ace_pc_settings`, `ace_pe_settings` | options | LLM key, Google service account, entered in wp-admin (stored sealed). |
 | Customizer "Store details" | theme mods | Company data, e-mail, phone, social links. |
 
 No `.env` files exist in this repo. No secret is committed (checked file list; no keys, dumps or archives are tracked).
 
 ## 9. Tests
 
-Each regression test is a pair: `playground/test-<name>.php` (runs inside WordPress Playground and writes `playground/_<name>-result.json`) and `playground/blueprint.<name>-test.json`. Run one with:
+Each regression test is a pair: `playground/test-<name>.php` (runs inside WordPress Playground and writes `playground/_<name>-result.json`) and `playground/blueprint.<name>-test.json`. Run everything with:
 
 ```sh
-npx wp-playground-cli run-blueprint --blueprint=./playground/blueprint.<name>-test.json \
-  --mount-before-install=./wp-content/themes/2acetech:/wordpress/wp-content/themes/2acetech \
-  --mount=./wp-content/plugins:/wordpress/wp-content/plugins \
-  --mount=./playground:/playground
+npm install
+playground/run-all.sh /tmp/2acetech-tests     # about 10 minutes, 4 at a time; prints every false assertion
 ```
 
-There is no single runner and no CI. The tests print booleans or `PASS/FAIL` lines into JSON; a failure does not change the exit code, so read the result file. Baseline before this cleanup (47 blueprints): no `FAIL` lines; three assertions already false and left as they are: `brandfilter: hooked after category chips`, `cleaner: settings_page/has_key_notice`, `varprice: html_has_od_and_min` (the last one is likely the English test locale showing "from"; **unverified**).
+or one blueprint with `npx wp-playground-cli run-blueprint --blueprint=./playground/blueprint.<name>-test.json --mount-before-install=./wp-content/themes/2acetech:/wordpress/wp-content/themes/2acetech --mount=./wp-content/plugins/2ace-popups:/wordpress/wp-content/plugins/2ace-popups --mount=./playground:/playground` (mount each `2ace-*` plugin folder the test needs; mounting the whole `plugins` folder breaks the WooCommerce install). A failed assertion does not change the exit code, so read the result file (`playground/summarize-results.py` does). There is no CI.
+
+Baseline of the second pass, before and after (48 blueprints, all exit 0): see section 12. No assertion is known to be false any more. Playground cannot install the `pl_PL` core language pack (the `WPLANG` option is dropped), so tests that need Polish strings load `languages/pl_PL.mo` by hand.
 
 ## 10. Security model
 
-- Server-side secrets: Hub keys sealed with libsodium; Cleaner keys and the Google service account are plain option values (admin-only, but visible in DB dumps and backups).
+- Server-side secrets: Hub keys, Cleaner API keys and the Google service account are sealed with libsodium in `wp_options` (the key comes from `ACE_HUB_SECRET` or the site salts). A database dump or backup alone no longer reveals them; someone with the database and `wp-config.php` still can. Values are decrypted in memory only when used and are never printed back.
 - All input is read through `wp_unslash` + `sanitize_*`/`absint`; output is escaped; SQL uses `$wpdb->prepare`. No `eval`, no unsanitised `innerHTML` with server data after this cleanup.
 - Third-party scripts (Meta Pixel, Site Kit sign-in) are emitted as `type="text/plain"` and started by `consent.js` only after consent.
 - The public popups REST routes are open by design and rate limited.
@@ -181,10 +181,10 @@ There is no single runner and no CI. The tests print booleans or `PASS/FAIL` lin
 
 | # | Severity | Item | Status |
 |---|---|---|---|
-| 1 | Medium | Cleaner API keys and the Google service-account JSON are stored unencrypted in `wp_options`. Reusing the Hub's sealing approach would fix it, but changes how settings are stored and needs a migration. | Needs owner decision |
+| 1 | Medium | Cleaner API keys and the Google service-account JSON were stored unencrypted in `wp_options`. | **Fixed** in the second pass (sealed, migrated on first load). Set `ACE_HUB_SECRET` in `wp-config.php` so a salt change does not lock the values. Older plugin versions cannot read sealed values. |
 | 2 | Medium | `2ace-popups` post type uses default post capabilities, so Editors see the Pop-ups menu (saving is blocked by a `manage_options` check, so content cannot be changed, but it is not a clean boundary). | Needs owner decision (same fix as the withdrawals) |
 | 3 | Low | Popups leads (e-mail, consent text) have no retention period or deletion on request beyond per-row delete; the privacy policy must match. | Needs owner/lawyer decision |
-| 4 | Low | `inc/merchant-data.php` repeats shipping/returns numbers that also live in the published pages; they can drift apart. | Owner process |
+| 4 | Low | The shipping/returns numbers live in code (`inc/merchant-data.php`) and in lawyer-owned pages and fixed strings. | Mitigated: code has one source, and `test-policy-facts.php` fails when a page or string disagrees. Changing a number still means editing both places. |
 | 5 | Low | Popups AI depends on the Photo Editor plugin's credentials; deactivating the editor disables popup AI. | Documented |
 | 6 | Low | The Hub's default `ACE_HUB_API` is a hard-coded production Supabase URL (a public endpoint, not a secret). | Acceptable; override for staging |
 | 7 | Info | No CI; tests need a manual run and a manual read of the result files. | Open |
@@ -198,3 +198,16 @@ There is no single runner and no CI. The tests print booleans or `PASS/FAIL` lin
 4. Photo Editor admin script shows server error messages with `textContent` instead of `innerHTML`.
 5. `docs/launch-checklist.md` section 3 corrected: the theme has its own consent banner; the checklist no longer tells the owner to add a second consent plugin.
 6. This document.
+
+## 13. Second pass: de-duplication (branch `cleanup/tech-dedup-20261215`)
+
+Scope: step 4 of the method (de-duplicate and arrange) plus the plaintext secrets item. No behaviour change was intended except where stated.
+
+1. **Stale tests fixed, not weakened.** `varprice`: Playground drops `WPLANG` when the Polish language pack is not installed, so the price rendered as "from $615.99"; the test now sets a Polish store and loads the theme's `pl_PL.mo` (shipped code was right). `cleaner`: the settings notice no longer says "Anthropic API key" (deepseek is the default provider); the test looks for the notice that exists. `brandfilter`: the assertion was false because the chips were deliberately unhooked when `shop-filters.php` replaced them; see 2.
+2. **Dead code removed** (proved by grep: the `add_action` lines were commented out and only tests called them): `inc/brand-filter.php`, `ace_category_chips()`, the `.cat-chip*` CSS, `test-brandfilter.php` and its blueprint, and the chips part of `test-3level.php` (-307 lines). No theme file, template part or image is otherwise unused (`site-icon-512.png` is referenced by the README as an upload for the WordPress site icon). No PHP function in the theme or plugins is defined and never referenced.
+3. **Theme duplicates merged:** `ace_shop_category_args()` (five copies of the category query arguments), `ace_top_categories_by_size()` (two copies), `ace_category_first_photo()` (the same product-photo query in the mega menu and the category tiles), three CSS rules repeated verbatim in later stylesheets.
+4. **Shipping and return numbers:** one source in `inc/merchant-data.php`; the pop-up preset now reads it; `playground/test-policy-facts.php` compares the lawyer-owned pages, fixed strings and `pl_PL.po` with it (changing `transit_max` makes four assertions fail).
+5. **Product Cleaner** AJAX handlers share `ajax_guard()` and `all_product_ids()`; `test-cleaner-ajax.php` pins nonce, capability and batch behaviour.
+6. **Secrets sealed** (section 10, risk 1): `ACE_Secret_Box` in Product Cleaner 1.7.1 and Photo Editor 1.2.1, `test-secret-box.php`. This also fixed a bug found on the way: on a fresh install the first save of an API key was dropped, because WordPress calls the settings callback twice on the first save.
+7. **Not changed on purpose:** Seller Hub 0.7.4 (released; its duplicated lines are small and a refactor adds risk for little gain), the Shelfbridge plugin, the cross-plugin helpers (`rgba` in popups, `tint` in seasons, the popups rate limiter vs the theme's `inc/rate-limit.php`): the plugins are installed as separate zips, so sharing code across them would create a hidden dependency. `ACE_Secret_Box` is the one deliberate copy (identical file in two plugins, byte-compared by its test).
+8. **Tooling:** `playground/run-all.sh` and `playground/summarize-results.py`; `.gitignore` tidied.
