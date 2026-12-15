@@ -84,24 +84,10 @@ function ace_category_hero_slides( $limit = ACE_CAT_HERO_MAX ) {
 	if ( ace_is_demo() || ! function_exists( 'wc_get_product' ) ) {
 		return array();
 	}
-	$cats = get_terms(
-		array(
-			'taxonomy'   => 'product_cat',
-			'parent'     => 0,
-			'hide_empty' => true,
-			'pad_counts' => true,
-			'exclude'    => array( (int) get_option( 'default_product_cat' ) ),
-		)
-	);
-	if ( is_wp_error( $cats ) || ! $cats ) {
+	$cats = ace_top_categories_by_size();
+	if ( ! $cats ) {
 		return array();
 	}
-	usort(
-		$cats,
-		static function ( $a, $b ) {
-			return $b->count <=> $a->count;
-		}
-	);
 
 	$slides = array();
 	foreach ( $cats as $cat ) {

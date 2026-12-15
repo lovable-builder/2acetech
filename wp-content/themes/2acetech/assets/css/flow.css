@@ -192,8 +192,6 @@ body.woocommerce-account:not(.logged-in) .woocommerce .u-columns { align-items: 
 .woocommerce-MyAccount-navigation { position: sticky; top: calc(var(--stick) + 20px); padding: 12px; background: var(--mist); border-radius: var(--radius); }
 .woocommerce-MyAccount-navigation ul { display: grid; gap: 4px; }
 .woocommerce-MyAccount-navigation a { display: block; padding: 12px 16px; border-radius: 10px; font-weight: 700; color: var(--ink); text-decoration: none; }
-.woocommerce-MyAccount-navigation .is-active a, .woocommerce-MyAccount-navigation a:hover { background: var(--ink); color: #fff; }
-.woocommerce-MyAccount-navigation .woocommerce-MyAccount-navigation-link--customer-logout a { color: var(--accent-dark); }
 .woocommerce-MyAccount-navigation .woocommerce-MyAccount-navigation-link--customer-logout a { color: var(--accent-dark); }
 .woocommerce-MyAccount-navigation .woocommerce-MyAccount-navigation-link--customer-logout a:hover { background: var(--accent); color: #fff; }
 .woocommerce-MyAccount-navigation, .woocommerce-MyAccount-content { float: none !important; width: auto !important; }

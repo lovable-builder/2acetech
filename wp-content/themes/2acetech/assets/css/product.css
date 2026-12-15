@@ -5,7 +5,6 @@
 .woocommerce-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 28px; font-size: 0.86rem; color: var(--muted); }
 .woocommerce-breadcrumb .sep { opacity: 0.6; }
 .woocommerce-breadcrumb a { color: var(--ink); font-weight: 600; }
-.woocommerce-breadcrumb a:hover { color: var(--accent); }
 
 .woocommerce div.product {
 	position: relative;

@@ -337,12 +337,6 @@ function ace_guess_art( $name ) {
 }
 
 /**
- * Normalised top-level categories for tiles, menus and footer links.
- *
- * @param int $limit Max categories.
- * @return array[] Each: slug, label, url, count, thumb (HTML or ''), art.
- */
-/**
  * A photo for a category that has none of its own: the newest product photo in it
  * (subcategories included). Remembered for 6 hours.
  *
@@ -353,37 +347,45 @@ function ace_category_product_image( $term_id ) {
 	$key = 'ace_cat_img_' . (int) $term_id;
 	$id  = get_transient( $key );
 	if ( false === $id ) {
-		$ids = get_posts(
-			array(
-				'post_type'      => 'product',
-				'post_status'    => 'publish',
-				'posts_per_page' => 1,
-				'fields'         => 'ids',
-				'no_found_rows'  => true,
-				'meta_query'     => array( array( 'key' => '_thumbnail_id', 'compare' => 'EXISTS' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
-				'tax_query'      => array( array( 'taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => (int) $term_id, 'include_children' => true ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
-			)
-		);
-		$id  = $ids ? (int) get_post_thumbnail_id( $ids[0] ) : 0;
+		$id = ace_category_first_photo( $term_id );
 		set_transient( $key, $id, 6 * HOUR_IN_SECONDS );
 	}
 	return (int) $id;
 }
 
+/**
+ * The newest product photo in a category (subcategories included), not remembered.
+ *
+ * @param int $term_id Category id.
+ * @return int Attachment id, or 0.
+ */
+function ace_category_first_photo( $term_id ) {
+	$ids = get_posts(
+		array(
+			'post_type'      => 'product',
+			'post_status'    => 'publish',
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+			'meta_query'     => array( array( 'key' => '_thumbnail_id', 'compare' => 'EXISTS' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+			'tax_query'      => array( array( 'taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => (int) $term_id, 'include_children' => true ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+		)
+	);
+	return $ids ? (int) get_post_thumbnail_id( $ids[0] ) : 0;
+}
+
+/**
+ * Normalised top-level categories for tiles, menus and footer links.
+ *
+ * @param int $limit Max categories.
+ * @return array[] Each: slug, label, url, count, thumb (HTML or ''), art.
+ */
 function ace_category_list( $limit = 8 ) {
 	$out = array();
 
 	if ( ace_has_store() && ! ace_is_demo() ) {
 		$terms = get_terms(
-			array(
-				'taxonomy'   => 'product_cat',
-				'parent'     => 0,
-				'hide_empty' => true,
-				'pad_counts' => true,
-				'exclude'    => array( (int) get_option( 'default_product_cat' ) ),
-				'number'     => $limit,
-				'orderby'    => 'menu_order',
-			)
+			ace_shop_category_args( array( 'parent' => 0, 'number' => $limit, 'orderby' => 'menu_order' ) )
 		);
 		if ( ! is_wp_error( $terms ) ) {
 			foreach ( $terms as $term ) {
@@ -594,25 +596,11 @@ function ace_mix_products( $limit = 6 ) {
 		return ace_demo_slice( 'latest', $limit );
 	}
 
-	$cats = get_terms(
-		array(
-			'taxonomy'   => 'product_cat',
-			'parent'     => 0,
-			'hide_empty' => true,
-			'pad_counts' => true,
-			'exclude'    => array( (int) get_option( 'default_product_cat' ) ),
-		)
-	);
-	if ( is_wp_error( $cats ) || ! $cats ) {
+	// Biggest range first; ties keep the shop's own category order.
+	$cats = ace_top_categories_by_size();
+	if ( ! $cats ) {
 		return ace_query_products( 'latest', $limit );
 	}
-	// Biggest range first; ties keep the shop's own category order.
-	usort(
-		$cats,
-		static function ( $a, $b ) {
-			return $b->count <=> $a->count;
-		}
-	);
 
 	// Ranked candidates per category.
 	$queues = array();

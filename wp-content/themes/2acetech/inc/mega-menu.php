@@ -25,19 +25,7 @@ function ace_mega_term_image( $term ) {
 	if ( $id ) {
 		return $id;
 	}
-	$ids = get_posts(
-		array(
-			'post_type'        => 'product',
-			'post_status'      => 'publish',
-			'posts_per_page'   => 1,
-			'fields'           => 'ids',
-			'no_found_rows'    => true,
-			'suppress_filters' => true,
-			'meta_query'       => array( array( 'key' => '_thumbnail_id', 'compare' => 'EXISTS' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
-			'tax_query'        => array( array( 'taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => array( $term->term_id ), 'include_children' => true ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
-		)
-	);
-	return $ids ? (int) get_post_thumbnail_id( $ids[0] ) : 0;
+	return ace_category_first_photo( $term->term_id );
 }
 
 /**
