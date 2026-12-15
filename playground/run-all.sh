@@ -9,12 +9,14 @@ rm -rf "$OUT"; mkdir -p "$OUT"; rm -f playground/_*-result.json
 ls playground/blueprint.*-test.json playground/blueprint.seasons-save-*.json playground/blueprint.cleaner-failures.json | sort -u > "$OUT/list.txt"
 MOUNTS=""
 for p in wp-content/plugins/2ace-*; do MOUNTS="$MOUNTS --mount=./$p:/wordpress/$p"; done
+export OUT MOUNTS
 run() {
 	n=$(basename "$1" .json)
-	npx wp-playground-cli run-blueprint --blueprint="./$1" --mount-before-install=./wp-content/themes/2acetech:/wordpress/wp-content/themes/2acetech $3 --mount=./playground:/playground > "$2/$n.log" 2>&1
-	echo "$n exit=$?" >> "$2/exits.txt"
+	# shellcheck disable=SC2086 -- MOUNTS is a list of arguments on purpose.
+	npx wp-playground-cli run-blueprint --blueprint="./$1" --mount-before-install=./wp-content/themes/2acetech:/wordpress/wp-content/themes/2acetech $MOUNTS --mount=./playground:/playground > "$OUT/$n.log" 2>&1
+	echo "$n exit=$?" >> "$OUT/exits.txt"
 }
 export -f run
-xargs -P 4 -I{} bash -c "run {} '$OUT' '$MOUNTS'" < "$OUT/list.txt"
+xargs -P 4 -n 1 bash -c 'run "$0"' < "$OUT/list.txt"
 cp playground/_*-result.json "$OUT/" 2>/dev/null
 python3 playground/summarize-results.py "$OUT"
