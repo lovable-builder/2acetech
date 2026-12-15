@@ -28,11 +28,19 @@ function ace_handle_newsletter() {
 		exit;
 	}
 
+	// Each valid sign-up sends an e-mail to the store, so cap how many one visitor can trigger.
+	if ( ace_rate_exceeded( 'newsletter', 5 ) ) {
+		wp_safe_redirect( add_query_arg( 'subscribed', 'error', $back ) . '#newsletter' );
+		exit;
+	}
+
 	$email = isset( $_POST['ace_email'] ) ? sanitize_email( wp_unslash( $_POST['ace_email'] ) ) : '';
 	if ( ! is_email( $email ) ) {
 		wp_safe_redirect( add_query_arg( 'subscribed', 'invalid', $back ) . '#newsletter' );
 		exit;
 	}
+
+	ace_rate_hit( 'newsletter' );
 
 	wp_mail(
 		get_option( 'admin_email' ),

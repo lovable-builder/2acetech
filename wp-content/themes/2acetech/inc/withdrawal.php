@@ -208,9 +208,7 @@ function ace_handle_withdrawal() {
 		$done( 'error' );
 	}
 
-	$ip_key = 'ace_wd_' . md5( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x' );
-	$count  = (int) get_transient( $ip_key );
-	if ( $count >= 10 ) {
+	if ( ace_rate_exceeded( 'wd', 10 ) ) {
 		$done( 'limit' );
 	}
 
@@ -223,7 +221,7 @@ function ace_handle_withdrawal() {
 		$done( 'invalid' );
 	}
 
-	set_transient( $ip_key, $count + 1, HOUR_IN_SECONDS );
+	ace_rate_hit( 'wd' );
 
 	$now   = time();
 	$when  = wp_date( 'Y-m-d H:i:s T', $now );

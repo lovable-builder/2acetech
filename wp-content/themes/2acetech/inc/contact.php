@@ -30,9 +30,7 @@ function ace_handle_contact() {
 		$done( 'ok' );
 	}
 
-	$ip_key = 'ace_contact_' . md5( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x' );
-	$count  = (int) get_transient( $ip_key );
-	if ( $count >= 5 ) {
+	if ( ace_rate_exceeded( 'contact', 5 ) ) {
 		$done( 'limit' );
 	}
 
@@ -45,7 +43,7 @@ function ace_handle_contact() {
 		$done( 'invalid' );
 	}
 
-	set_transient( $ip_key, $count + 1, HOUR_IN_SECONDS );
+	ace_rate_hit( 'contact' );
 
 	$to = sanitize_email( (string) get_theme_mod( 'ace_email', '' ) );
 	if ( ! is_email( $to ) ) {
