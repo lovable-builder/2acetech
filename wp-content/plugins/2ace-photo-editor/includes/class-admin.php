@@ -282,6 +282,7 @@ class ACE_PE_Admin {
 			var T=<?php echo wp_json_encode( $t ); ?>, NONCE='<?php echo esc_js( wp_create_nonce( 'ace_pe' ) ); ?>', PID=<?php echo (int) $pid; ?>;
 			function post(data){ var fd=new FormData(); fd.append('_wpnonce',NONCE); for(var k in data) fd.append(k,data[k]); return fetch(ajaxurl,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}); }
 			function el(t,a,h){ var e=document.createElement(t); for(var k in a) e.setAttribute(k,a[k]); if(h) e.innerHTML=h; return e; }
+			function errp(m){ var p=el('p',{style:'color:#b32d2e'}); p.textContent='✖ '+m; return p; } // the message can contain text from Google's API: never as HTML
 			var tb=document.getElementById('acepe-test');
 			if(tb) tb.addEventListener('click',function(e){ e.preventDefault(); var o=document.getElementById('acepe-test-out'); o.textContent=' …'; post({action:'ace_pe_test'}).then(function(r){ o.textContent=r.success?' ✔ OK ('+r.data.project+')':' ✖ '+r.data; }).catch(function(x){ o.textContent=' ✖ '+x; }); });
 			document.querySelectorAll('.acepe-revert').forEach(function(a){ a.addEventListener('click',function(e){ e.preventDefault(); post({action:'ace_pe_revert',product:PID,'new':a.dataset.new}).then(function(r){ if(r.success){ a.parentNode.textContent=T.revert; location.reload(); } else alert(r.data); }); }); });
@@ -299,7 +300,7 @@ class ACE_PE_Admin {
 					var card=el('div',{style:'border:1px solid #c3c4c7;border-radius:6px;padding:12px;background:#fff'});
 					try{
 						var r=await post({action:'ace_pe_edit',product:PID,att:picks[i],mode:mode});
-						if(!r.success){ card.innerHTML='<p style="color:#b32d2e">✖ '+r.data+'</p>'; box.appendChild(card); if(/limit/i.test(r.data)) break; continue; }
+						if(!r.success){ card.appendChild(errp(r.data)); box.appendChild(card); if(/limit/i.test(r.data)) break; continue; }
 						var d=r.data;
 						card.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><strong>'+T.before+'</strong><br><img src="'+d.before+'" style="width:100%;height:auto"></div><div><strong>'+T.after+'</strong><br><img src="'+d.after+'" style="width:100%;height:auto"></div></div>';
 						var bar=el('p'); var use=el('button',{class:'button button-primary',type:'button'},T.use), dis=el('button',{class:'button',type:'button',style:'margin-left:8px'},T.discard); var msg=el('span',{style:'margin-left:10px'});
@@ -308,7 +309,7 @@ class ACE_PE_Admin {
 							use.addEventListener('click',function(){ use.disabled=dis.disabled=true; post({action:'ace_pe_apply',product:PID,old:old,'new':d.new}).then(function(r){ msg.textContent=r.success?T.used:'✖ '+r.data; if(!r.success) use.disabled=dis.disabled=false; }); });
 							dis.addEventListener('click',function(){ use.disabled=dis.disabled=true; post({action:'ace_pe_discard','new':d.new}).then(function(){ msg.textContent=T.gone; }); });
 						})(d,picks[i],use,dis,msg,card);
-					}catch(e){ card.innerHTML='<p style="color:#b32d2e">✖ '+e+'</p>'; box.appendChild(card); }
+					}catch(e){ card.appendChild(errp(e)); box.appendChild(card); }
 				}
 				status.textContent=T.done; run.disabled=false;
 			});
