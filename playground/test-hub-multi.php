@@ -266,6 +266,46 @@ try {
 	$rc = $by( 'POST', '/refunds' );
 	$ok( 'the retry sends it and clears the waiting mark', 1 === count( $rc ) && '' === wc_get_order( $o6->get_id() )->get_meta( '_ace_refunds_pending' ), array( $rc, wc_get_order( $o6->get_id() )->get_meta( '_ace_refunds_pending' ) ) );
 	$ok( 'a full refund without products sends what was not refunded yet for each 2ACE line', array( array( 'sku' => 'MUG', 'qty' => 1, 'line_net' => number_format( $net - 40.64, 2, '.', '' ), 'line_gross' => number_format( $net + $tax - 49.99, 2, '.', '' ), 'tax_percent' => '23', 'currency' => 'PLN' ) ) === ( $rc[0][3]['lines'] ?? null ), $rc[0][3] ?? null );
+
+	// 13. Version 0.8.1: refunds made before the shop could report them are sent once, and only once.
+	$o7 = wc_create_order( array( 'currency' => 'PLN' ) );
+	$o7->set_currency( 'PLN' );
+	$o7->set_address( array( 'first_name' => 'Jan', 'last_name' => 'Kowalski', 'address_1' => 'Prosta 1', 'postcode' => '00-001', 'city' => 'Warszawa', 'country' => 'PL', 'phone' => '500100200' ), 'billing' );
+	$i7 = $o7->add_product( wc_get_product( $mug ), 2 );
+	$o7->calculate_totals();
+	$o7->save();
+	$o7->update_status( 'processing' );
+	remove_action( 'woocommerce_order_refunded', array( 'Ace_Hub_Orders', 'refunded' ), 20 ); // the shop before 0.8.0
+	$calls = array();
+	$rf7   = wc_create_refund( array( 'order_id' => $o7->get_id(), 'amount' => 49.99, 'line_items' => array( $i7 => array( 'qty' => 1, 'refund_total' => 40.64, 'refund_tax' => array( $rate_id => 9.35 ) ) ), 'refund_payment' => false, 'restock_items' => false ) );
+	add_action( 'woocommerce_order_refunded', array( 'Ace_Hub_Orders', 'refunded' ), 20, 2 );
+	$ok( 'an old refund was not sent when it happened', ! $by( 'POST', '/refunds' ) );
+	delete_option( Ace_Hub_Orders::BACKFILL );
+	$calls = array();
+	Ace_Hub_Orders::backfill_refunds();
+	$mine = array_values( array_filter( $by( 'POST', '/refunds' ), function ( $c ) use ( $rf7 ) { return 'RF-' . $rf7->get_id() === ( $c[3]['external_ref'] ?? '' ); } ) );
+	$ok( 'the catch-up sends the old refund with its lines', 1 === count( $mine ) && array( array( 'sku' => 'MUG', 'qty' => 1, 'line_net' => '40.64', 'line_gross' => '49.99', 'tax_percent' => '23', 'currency' => 'PLN' ) ) === ( $mine[0][3]['lines'] ?? null ), $mine );
+	$calls = array();
+	Ace_Hub_Orders::backfill_refunds();
+	$ok( 'the catch-up runs only once', ! $by( 'POST', '/refunds' ) && (bool) get_option( Ace_Hub_Orders::BACKFILL ) );
+
+	// An old part refund without products, followed by a refund of the rest: the first is not taken for the whole order.
+	$o8 = wc_create_order( array( 'currency' => 'PLN' ) );
+	$o8->set_currency( 'PLN' );
+	$o8->set_address( array( 'first_name' => 'Jan', 'last_name' => 'Kowalski', 'address_1' => 'Prosta 1', 'postcode' => '00-001', 'city' => 'Warszawa', 'country' => 'PL', 'phone' => '500100200' ), 'billing' );
+	$o8->add_product( wc_get_product( $mug ), 1 );
+	$o8->calculate_totals();
+	$o8->save();
+	$o8->update_status( 'processing' );
+	remove_action( 'woocommerce_order_refunded', array( 'Ace_Hub_Orders', 'refunded' ), 20 );
+	$ra = wc_create_refund( array( 'order_id' => $o8->get_id(), 'amount' => 5, 'refund_payment' => false ) );
+	$rb = wc_create_refund( array( 'order_id' => $o8->get_id(), 'amount' => wc_get_order( $o8->get_id() )->get_remaining_refund_amount(), 'refund_payment' => false ) );
+	add_action( 'woocommerce_order_refunded', array( 'Ace_Hub_Orders', 'refunded' ), 20, 2 );
+	delete_option( Ace_Hub_Orders::BACKFILL );
+	$calls = array();
+	Ace_Hub_Orders::backfill_refunds();
+	$refs = array_map( function ( $c ) { return $c[3]['external_ref'] ?? ''; }, $by( 'POST', '/refunds' ) );
+	$ok( 'late reporting: only the newest refund counts as the whole-order refund', in_array( 'RF-' . $rb->get_id(), $refs, true ) && ! in_array( 'RF-' . $ra->get_id(), $refs, true ), $refs );
 } catch ( Throwable $e ) {
 	$out[] = 'FAIL exception: ' . $e->getMessage() . ' @ ' . basename( $e->getFile() ) . ':' . $e->getLine();
 }

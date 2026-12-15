@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
 class Ace_Hub_Orders {
 	const PROBLEMS = 'ace_hub_problems';
 	const MAX_AGE  = DAY_IN_SECONDS;
+	const BACKFILL = 'ace_hub_refunds_backfilled';
 
 	public static function hooks(): void {
 		add_action( 'woocommerce_order_status_processing', array( __CLASS__, 'push' ), 20, 1 );
@@ -274,6 +275,32 @@ class Ace_Hub_Orders {
 		}
 	}
 
+	/**
+	 * Once: report refunds made before this shop could send them (before 0.8.0), for orders of the last 120 days that went to
+	 * 2ACE. Safe to repeat: 2ACE knows each refund by its number and skips one it already has. The mark is set first, so a slow
+	 * or failing run never repeats; a refund 2ACE could not take waits in _ace_refunds_pending like any other.
+	 */
+	public static function backfill_refunds(): void {
+		if ( get_option( self::BACKFILL ) ) {
+			return;
+		}
+		update_option( self::BACKFILL, time(), false );
+		$ids = wc_get_orders( array( 'limit' => 300, 'meta_key' => '_ace_parts', 'meta_compare' => 'EXISTS', 'date_created' => '>' . ( time() - 120 * DAY_IN_SECONDS ), 'return' => 'ids' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		foreach ( (array) $ids as $id ) {
+			$refunds = (array) wc_get_orders( array( 'type' => 'shop_order_refund', 'parent' => (int) $id, 'limit' => -1, 'return' => 'ids' ) );
+			sort( $refunds ); // oldest first, as they happened
+			foreach ( $refunds as $refund_id ) {
+				self::refunded( (int) $id, (int) $refund_id );
+			}
+		}
+	}
+
+	private static function is_last_refund( WC_Order $order, WC_Order_Refund $refund ): bool {
+		// Read from the database: the order's cached refund list can miss the refund that is happening right now.
+		$ids = wc_get_orders( array( 'type' => 'shop_order_refund', 'parent' => $order->get_id(), 'limit' => -1, 'return' => 'ids' ) );
+		return max( array_merge( array( (int) $refund->get_id() ), array_map( 'intval', (array) $ids ) ) ) === (int) $refund->get_id();
+	}
+
 	/** [ item id => [ qty, net, tax ] ] refunded for each line by the order's refunds, leaving one refund out. */
 	private static function refunded_before( WC_Order $order, int $except ): array {
 		$r = array();
@@ -326,7 +353,7 @@ class Ace_Hub_Orders {
 					$add( $orig, abs( (int) $ri->get_quantity() ), abs( (float) $ri->get_total() ), abs( (float) $ri->get_total_tax() ) );
 				}
 			}
-		} elseif ( $order->get_remaining_refund_amount() <= 0 ) {
+		} elseif ( $order->get_remaining_refund_amount() <= 0 && self::is_last_refund( $order, $refund ) ) { // only the newest refund can be the one that refunded the whole order (matters when refunds are reported late)
 			$before = self::refunded_before( $order, (int) $refund->get_id() );
 			foreach ( $order->get_items() as $id => $item ) {
 				$b = $before[ (int) $id ] ?? array( 0, 0, 0 );
