@@ -31,8 +31,22 @@ class Ace_Hub_Client {
 		return self::request( 'GET', '/connection', null, $key );
 	}
 
+	/** All products of the seller (pages of 200 followed; at most 5000). Same shape as one page: [ status, [ 'items' => ... ] ]. */
 	public static function products( string $key ) {
-		return self::request( 'GET', '/products?limit=200', null, $key );
+		$items  = array();
+		$cursor = '';
+		for ( $i = 0; $i < 25; $i++ ) {
+			$res = self::request( 'GET', '/products?limit=200' . ( '' !== $cursor ? '&cursor=' . rawurlencode( $cursor ) : '' ), null, $key );
+			if ( is_wp_error( $res ) || 200 !== $res[0] ) {
+				return $res;
+			}
+			$items  = array_merge( $items, (array) ( $res[1]['items'] ?? array() ) );
+			$cursor = (string) ( $res[1]['next_cursor'] ?? '' );
+			if ( '' === $cursor ) {
+				break;
+			}
+		}
+		return array( 200, array( 'items' => $items, 'next_cursor' => null ) );
 	}
 
 	public static function product( string $key, string $sku ) {
@@ -107,6 +121,8 @@ class Ace_Hub_Client {
 		$why  = array(
 			'ship_invalid'            => 'Adres dostawy nie nadaje się na etykietę',
 			'sku_unknown'             => 'Produkt nie istnieje w 2ACE',
+			'ain_unknown'             => 'Ten AIN nie należy do żadnego produktu tego sprzedawcy w 2ACE',
+			'ain_mismatch'            => 'AIN i SKU wskazują różne produkty w 2ACE',
 			'product_inactive'        => 'Produkt jest wyłączony w 2ACE',
 			'product_not_ready'       => 'Produkt nie ma jeszcze wymiarów lub wagi w 2ACE',
 			'unsupported_delivery'    => 'Ten sposób dostawy nie jest obsługiwany (tylko kurier)',

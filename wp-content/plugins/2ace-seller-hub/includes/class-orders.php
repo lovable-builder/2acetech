@@ -3,7 +3,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Shop orders <-> 2ACE warehouse, for every connected seller.
- * Only the lines of products that came from a 2ACE listing (meta _ace_hub_sku) go to 2ACE, each to the seller it belongs to
+ * Only the lines of products that came from a 2ACE listing (meta _ace_hub_sku) go to 2ACE, named by their AIN (meta _ace_ain) when known, each to the seller it belongs to
  * (meta _ace_hub_conn). An order with products of two sellers becomes two warehouse orders, one per seller, each followed
  * on its own. An order without 2ACE products is never touched. Money never moves through 2ACE: besides the delivery address,
  * phone and what to pick, each line carries what the buyer paid for it and each shop refund is reported, so the seller's
@@ -65,9 +65,21 @@ class Ace_Hub_Orders {
 		if ( ! $item instanceof WC_Order_Item_Product ) {
 			return array( '', '' );
 		}
-		$pid = $item->get_product_id();
-		$sku = $pid ? (string) get_post_meta( $pid, '_ace_hub_sku', true ) : '';
-		return array( '' !== $sku ? Ace_Hub_Vault::seller_of_product( $pid ) : '', $sku );
+		$pid    = $item->get_product_id();
+		$sku    = $pid ? (string) get_post_meta( $pid, '_ace_hub_sku', true ) : '';
+		$seller = '' !== $sku ? Ace_Hub_Vault::seller_of_product( $pid ) : '';
+		if ( '' !== $seller ) {
+			self::$ains[ $seller ][ $sku ] = Ace_Hub_Ain::of_item( $item );
+		}
+		return array( $seller, $sku );
+	}
+
+	/** [ seller => [ sku => AIN ] ] of the lines read by owner_of(). */
+	private static $ains = array();
+
+	/** How a line names its product for 2ACE (contract v1.5): by AIN when known, else by SKU. */
+	private static function product_ref( string $seller, string $sku ): array {
+		return Ace_Hub_Ain::line( $sku, (string) ( self::$ains[ $seller ][ $sku ] ?? '' ) );
 	}
 
 	/** @return array [ seller => [ sku => qty ] ], all_ours (bool) */
@@ -192,7 +204,7 @@ class Ace_Hub_Orders {
 			$out = array();
 			foreach ( $lines as $sku => $qty ) {
 				$paid  = $money[ $seller ][ $sku ] ?? array( 0, 0 );
-				$out[] = array( 'sku' => (string) $sku, 'qty' => $qty ) + self::price( $order, (float) $paid[0], (float) $paid[1] );
+				$out[] = self::product_ref( (string) $seller, (string) $sku ) + array( 'qty' => $qty ) + self::price( $order, (float) $paid[0], (float) $paid[1] );
 			}
 			$who = self::name( (string) $seller );
 			$res = Ace_Hub_Client::order_create( $key, $ext, self::ship( $order ), $out );
@@ -322,7 +334,7 @@ class Ace_Hub_Orders {
 				}
 				$lines = array();
 				foreach ( $skus as $sku => $qty ) {
-					$lines[] = array( 'sku' => (string) $sku, 'qty' => (int) $qty ) + self::price( $o, (float) ( $m[ $seller ][ $sku ][0] ?? 0 ), (float) ( $m[ $seller ][ $sku ][1] ?? 0 ) );
+					$lines[] = self::product_ref( (string) $seller, (string) $sku ) + array( 'qty' => (int) $qty ) + self::price( $o, (float) ( $m[ $seller ][ $sku ][0] ?? 0 ), (float) ( $m[ $seller ][ $sku ][1] ?? 0 ) );
 				}
 				$res = Ace_Hub_Client::order_prices( $key, self::ext( $o ), array( 'currency' => 'PLN', 'lines' => $lines ) );
 				if ( is_wp_error( $res ) || $res[0] >= 500 || 429 === $res[0] ) {
@@ -424,7 +436,7 @@ class Ace_Hub_Orders {
 			}
 			$body = array( 'external_ref' => $ext, 'order_external_ref' => self::ext( $order ), 'refunded_at' => $refund->get_date_created() ? $refund->get_date_created()->format( DATE_ATOM ) : null, 'currency' => 'PLN', 'lines' => array() );
 			foreach ( $skus as $sku => $v ) {
-				$body['lines'][] = array( 'sku' => (string) $sku, 'qty' => (int) $v[0] ) + self::price( $order, (float) $v[1], (float) $v[2] );
+				$body['lines'][] = self::product_ref( (string) $seller, (string) $sku ) + array( 'qty' => (int) $v[0] ) + self::price( $order, (float) $v[1], (float) $v[2] );
 			}
 			$res = Ace_Hub_Client::refund_create( $key, $body );
 			if ( is_wp_error( $res ) || $res[0] >= 500 || 429 === $res[0] || 404 === $res[0] ) { // 404: a 2ACE server not updated yet, or the order not there yet
