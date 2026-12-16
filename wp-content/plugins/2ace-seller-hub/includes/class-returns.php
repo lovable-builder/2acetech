@@ -60,7 +60,10 @@ class Ace_Hub_Returns {
 					'order_external_ref' => $state['order_external_ref'],
 					'reason'             => 'Odstąpienie od umowy zgłoszone przez klienta.',
 					'buyer'              => $buyer,
-					'lines'               => $selection['lines'],
+					// contract v1.5: each line names its product by AIN when the shop knows it (the stored lines keep the SKU too)
+					'lines'               => array_map( static function ( $l ) {
+						return Ace_Hub_Ain::line( (string) $l['sku'], (string) ( $l['ain'] ?? '' ) ) + array( 'qty' => (int) $l['qty'] );
+					}, $selection['lines'] ),
 				),
 				'error'   => '',
 			);
@@ -290,6 +293,7 @@ class Ace_Hub_Returns {
 		$selected_items  = array();
 		$by_seller       = array();
 		$selected_totals = array();
+		$ains            = array(); // seller => [ sku => AIN ]
 		$parts           = Ace_Hub_Orders::parts( $order );
 		foreach ( $selected as $item_id => $raw_qty ) {
 			$item_id = absint( $item_id );
@@ -321,7 +325,8 @@ class Ace_Hub_Returns {
 			if ( floor( $ordered ) !== $ordered || $qty > (int) $ordered ) {
 				return new WP_Error( 'return_qty_exceeds_line', 'Wybrana ilość przekracza ilość tej pozycji w zamówieniu.' );
 			}
-			$selected_items[ $item_id ]    = array( 'seller' => $seller, 'sku' => $sku, 'qty' => $qty );
+			$selected_items[ $item_id ]    = array( 'seller' => $seller, 'sku' => $sku, 'ain' => Ace_Hub_Ain::of_item( $item ), 'qty' => $qty );
+			$ains[ $seller ][ $sku ]       = Ace_Hub_Ain::of_item( $item );
 			$by_seller[ $seller ][ $sku ] = ( $by_seller[ $seller ][ $sku ] ?? 0 ) + $qty;
 			$selected_totals[ $seller ][ $sku ]  = ( $selected_totals[ $seller ][ $sku ] ?? 0 ) + $qty;
 		}
@@ -354,7 +359,7 @@ class Ace_Hub_Returns {
 			}
 			$payload_lines[ $seller ] = array();
 			foreach ( $skus as $sku => $qty ) {
-				$payload_lines[ $seller ][] = array( 'sku' => (string) $sku, 'qty' => (int) $qty );
+				$payload_lines[ $seller ][] = array( 'sku' => (string) $sku ) + ( '' !== ( $ains[ $seller ][ $sku ] ?? '' ) ? array( 'ain' => $ains[ $seller ][ $sku ] ) : array() ) + array( 'qty' => (int) $qty );
 			}
 		}
 		return array( 'selected_items' => $selected_items, 'sellers' => array_map( static function ( $lines ) {
@@ -433,6 +438,7 @@ class Ace_Hub_Returns {
 				'id'       => (int) $item_id,
 				'name'     => (string) $item->get_name(),
 				'sku'      => $sku,
+				'ain'      => Ace_Hub_Ain::of_item( $item ),
 				'seller'   => $seller,
 				'quantity' => (int) $item->get_quantity(),
 			);

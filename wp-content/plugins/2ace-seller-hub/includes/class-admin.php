@@ -82,21 +82,22 @@ class Ace_Hub_Admin {
 		if ( '' === $seller || '' === $sku ) {
 			$this->back( 'error', 'Brak sprzedawcy albo SKU.' );
 		}
-		if ( wc_get_product_id_by_sku( $sku ) ) {
-			$this->back( 'error', 'Produkt o tym SKU już istnieje w sklepie (może należeć do innego sprzedawcy).', $seller );
-		}
 		$key = Ace_Hub_Vault::key( $seller );
 		$res = Ace_Hub_Client::product( $key, $sku );
 		if ( is_wp_error( $res ) || 200 !== $res[0] || empty( $res[1]['sku'] ) ) {
 			$this->back( 'error', Ace_Hub_Client::message( $res ), $seller );
 		}
-		$it = $res[1];
+		$it  = $res[1];
+		$ain = strtoupper( (string) ( $it['ain'] ?? $it['internal_code'] ?? '' ) );
+		if ( Ace_Hub_Ain::product_id( $seller, $ain ) || ( ! Ace_Hub_Ain::valid( $sku ) && wc_get_product_id_by_sku( $sku ) ) ) {
+			$this->back( 'error', 'Ten produkt (albo produkt o tym SKU) już jest w sklepie.', $seller );
+		}
 		$st = Ace_Hub_Client::stock( $key, $sku );
 		$sellable = ( ! is_wp_error( $st ) && 200 === $st[0] && isset( $st[1]['items'][0]['sellable'] ) ) ? max( 0, (int) $st[1]['items'][0]['sellable'] ) : 0;
 
 		$p = new WC_Product_Simple();
 		$p->set_name( sanitize_text_field( $it['name'] ) );
-		$p->set_sku( $sku );
+		Ace_Hub_Ain::set_sku( $p, $sku ); // the seller's SKU only, never the AIN
 		$p->set_status( 'draft' );
 		$p->set_manage_stock( true );
 		$p->set_stock_quantity( $sellable );
@@ -115,7 +116,7 @@ class Ace_Hub_Admin {
 		if ( ! $id ) {
 			$this->back( 'error', 'Nie udało się utworzyć oferty.' );
 		}
-		update_post_meta( $id, '_ace_hub_sku', $sku );
+		Ace_Hub_Ain::remember( (int) $id, $ain, $sku );
 		update_post_meta( $id, '_ace_hub_conn', $seller );
 		wp_safe_redirect( get_edit_post_link( $id, 'raw' ) );
 		exit;
@@ -288,7 +289,7 @@ class Ace_Hub_Admin {
 				foreach ( (array) ( $state['sellers'] ?? array() ) as $seller => $part ) {
 					$lines = array();
 					foreach ( (array) ( $part['lines'] ?? array() ) as $line ) {
-						$lines[] = esc_html( (string) ( $line['sku'] ?? '' ) ) . ' × ' . (int) ( $line['qty'] ?? 0 );
+						$lines[] = esc_html( (string) ( $line['sku'] ?? '' ) ) . ( ! empty( $line['ain'] ) ? ' (AIN ' . esc_html( (string) $line['ain'] ) . ')' : '' ) . ' × ' . (int) ( $line['qty'] ?? 0 );
 					}
 					$name = (string) ( Ace_Hub_Vault::get( (string) $seller )['org_name'] ?? $seller );
 					printf(
@@ -315,13 +316,14 @@ class Ace_Hub_Admin {
 				} else {
 					echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="ace_hub_return_accept"><input type="hidden" name="withdrawal" value="' . (int) $row['id'] . '">';
 					wp_nonce_field( 'ace_hub_return_accept' );
-					echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Pozycja</th><th>SKU</th><th>W zamówieniu</th><th>Do wybrania</th><th>Zwrot sztuk</th></tr></thead><tbody>';
+					echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Pozycja</th><th>SKU</th><th>AIN</th><th>W zamówieniu</th><th>Do wybrania</th><th>Zwrot sztuk</th></tr></thead><tbody>';
 					foreach ( $row['items'] as $item ) {
 						$max = min( (int) $item['quantity'], (int) $item['available'] );
 						printf(
-							'<tr><td>%s</td><td><code>%s</code></td><td>%d</td><td>%d</td><td><input type="number" name="lines[%d]" min="0" max="%d" step="1" value="0" %s></td></tr>',
+							'<tr><td>%s</td><td><code>%s</code></td><td><code>%s</code></td><td>%d</td><td>%d</td><td><input type="number" name="lines[%d]" min="0" max="%d" step="1" value="0" %s></td></tr>',
 							esc_html( (string) $item['name'] ),
 							esc_html( (string) $item['sku'] ),
+							esc_html( (string) ( $item['ain'] ?? '' ) ),
 							(int) $item['quantity'],
 							$max,
 							(int) $item['id'],
@@ -383,26 +385,30 @@ class Ace_Hub_Admin {
 			return;
 		}
 		echo '<p class="description">Tylko do odczytu. Produkty dodajesz w panelu klienta na 2ace.pl. Do sprzedaży: stan w regałach minus rezerwacje.</p>';
-		echo '<table class="widefat striped"><thead><tr><th>Produkt</th><th>SKU</th><th>GTIN</th><th>Do sprzedaży</th><th>W drodze</th><th>Wymaga uzupełnienia</th><th>Oferta w sklepie</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><th>Produkt</th><th>SKU</th><th>AIN</th><th>GTIN</th><th>Do sprzedaży</th><th>W drodze</th><th>Wymaga uzupełnienia</th><th>Oferta w sklepie</th></tr></thead><tbody>';
 		foreach ( $items as $it ) {
 			$st = $by[ $it['sku'] ] ?? array();
 			printf(
-				'<tr><td>%s</td><td><code>%s</code></td><td>%s</td><td><strong>%d</strong></td><td>%d</td><td>%s</td><td>%s</td></tr>',
+				'<tr><td>%s</td><td><code>%s</code></td><td><code>%s</code></td><td>%s</td><td><strong>%d</strong></td><td>%d</td><td>%s</td><td>%s</td></tr>',
 				esc_html( $it['name'] ),
 				esc_html( $it['sku'] ),
+				esc_html( (string) ( $it['ain'] ?? $it['internal_code'] ?? '' ) ),
 				esc_html( (string) ( $it['gtin'] ?? '' ) ),
 				(int) ( $st['sellable'] ?? 0 ),
 				(int) ( $st['incoming'] ?? 0 ),
 				empty( $it['ready'] ) ? esc_html( 'wymiary/waga: ' . implode( ', ', (array) $it['missing'] ) ) : '-',
-				$this->listing_cell( $seller, (string) $it['sku'] )
+				$this->listing_cell( $seller, (string) $it['sku'], strtoupper( (string) ( $it['ain'] ?? $it['internal_code'] ?? '' ) ) )
 			);
 		}
 		echo '</tbody></table>';
 	}
 
 	/** Link to the existing listing, or a button that creates a draft one. */
-	private function listing_cell( string $seller, string $sku ): string {
-		$id = function_exists( 'wc_get_product_id_by_sku' ) ? wc_get_product_id_by_sku( $sku ) : 0;
+	private function listing_cell( string $seller, string $sku, string $ain = '' ): string {
+		$id = Ace_Hub_Ain::product_id( $seller, $ain );
+		if ( ! $id && ! Ace_Hub_Ain::valid( $sku ) ) {
+			$id = function_exists( 'wc_get_product_id_by_sku' ) ? wc_get_product_id_by_sku( $sku ) : 0;
+		}
 		if ( $id ) {
 			$owner = Ace_Hub_Vault::seller_of_product( $id );
 			if ( '' !== $owner && $owner !== $seller ) {

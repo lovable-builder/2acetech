@@ -3,7 +3,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Turns listings that 2ACE approved (and whose stock is checked in) into published WooCommerce products, then confirms to 2ACE.
- * An existing product with the same SKU (for example a draft made with "Utwórz ofertę") is updated, never duplicated.
+ * The product is found by its AIN (2ACE Item Number); an older product without one is found by SKU (for example a draft made with
+ * "Utwórz ofertę"). It is updated, never duplicated. The WooCommerce SKU is the seller's SKU, never the AIN.
  */
 class Ace_Hub_Publisher {
 	const AUTO = 'ace_hub_auto';
@@ -64,7 +65,14 @@ class Ace_Hub_Publisher {
 		if ( '' === $sku || empty( $it['id'] ) || empty( $it['title'] ) ) {
 			return 'niepełne dane oferty';
 		}
-		$existing = wc_get_product_id_by_sku( $sku );
+		$ain      = strtoupper( (string) ( $it['ain'] ?? $it['internal_code'] ?? '' ) );
+		$existing = Ace_Hub_Ain::product_id( $seller, $ain );
+		if ( ! $existing && ! Ace_Hub_Ain::valid( $sku ) ) {
+			$existing = wc_get_product_id_by_sku( $sku );
+		}
+		if ( $existing && '' !== Ace_Hub_Ain::of_product( $existing ) && Ace_Hub_Ain::of_product( $existing ) !== $ain ) {
+			return 'ten SKU ma już inny produkt 2ACE w sklepie (inny AIN); zmień SKU w 2ACE';
+		}
 		$owner    = $existing ? Ace_Hub_Vault::seller_of_product( $existing ) : '';
 		if ( $existing && '' !== $owner && $owner !== $seller ) {
 			return 'ten SKU ma już produkt innego sprzedawcy w sklepie; zmień SKU w 2ACE';
@@ -77,13 +85,13 @@ class Ace_Hub_Publisher {
 			return 'produkt o tym SKU nie jest prostym produktem';
 		}
 		$product->set_name( sanitize_text_field( $it['title'] ) );
-		$product->set_sku( $sku );
+		Ace_Hub_Ain::set_sku( $product, $sku );
 		$product->set_description( self::description( $it ) );
 		$product->set_short_description( self::bullets( $it ) );
 		$product->set_regular_price( self::price( (float) $it['price_pln'] ) );
 		$product->set_sale_price( '' );
 		$product->set_manage_stock( true );
-		$product->set_stock_quantity( self::sellable( $key, $sku ) );
+		$product->set_stock_quantity( self::sellable( $key, Ace_Hub_Ain::valid( $ain ) ? $ain : $sku ) );
 		$product->set_status( 'publish' );
 		if ( ! empty( $it['weight_g'] ) ) {
 			$product->set_weight( (string) ( (float) $it['weight_g'] / 1000 ) );
@@ -120,7 +128,7 @@ class Ace_Hub_Publisher {
 			wp_set_object_terms( $id, sanitize_text_field( $it['brand'] ), 'product_brand' );
 		}
 		self::photos( $id, $sku, (array) ( $it['photo_urls'] ?? array() ) );
-		update_post_meta( $id, '_ace_hub_sku', $sku );
+		Ace_Hub_Ain::remember( (int) $id, $ain, $sku );
 		update_post_meta( $id, '_ace_hub_conn', $seller );
 		update_post_meta( $id, '_ace_hub_listing', sanitize_text_field( $it['id'] ) );
 		Ace_Hub_Events::remember( (int) $id );
@@ -158,8 +166,8 @@ class Ace_Hub_Publisher {
 		return $h . '</ul>';
 	}
 
-	private static function sellable( string $key, string $sku ): int {
-		$st = Ace_Hub_Client::stock( $key, $sku );
+	private static function sellable( string $key, string $code ): int {
+		$st = Ace_Hub_Client::stock( $key, $code ); // an AIN or a SKU
 		return ( ! is_wp_error( $st ) && 200 === $st[0] && isset( $st[1]['items'][0]['sellable'] ) ) ? max( 0, (int) $st[1]['items'][0]['sellable'] ) : 0;
 	}
 
