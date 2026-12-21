@@ -390,11 +390,12 @@ function ace_category_list( $limit = 8 ) {
 		if ( ! is_wp_error( $terms ) ) {
 			foreach ( $terms as $term ) {
 				$thumb_id = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
-				$art   = ace_guess_art( $term->slug . ' ' . $term->name );
-				$icons = 'photos' !== get_theme_mod( 'ace_cat_style', 'icons' );
-				// Icons mode: a matching icon is used for every category, so the row looks uniform.
-				// Photos mode (or no icon fits): the category's own picture, else a product photo.
-				if ( $icons && $art ) {
+				$icons    = 'photos' !== get_theme_mod( 'ace_cat_style', 'icons' );
+				// Icons mode: every category gets a drawing (its catalogue picture, else a guess, else the parcel),
+				// never a product photo, so the row always looks the same (inc/category-catalog.php).
+				// Photos mode: the category's own picture, else a product photo.
+				$art = $icons ? ace_category_art( $term ) : ace_guess_art( $term->slug . ' ' . $term->name );
+				if ( $icons ) {
 					$thumb_id = 0;
 				} elseif ( ! $thumb_id ) {
 					$thumb_id = ace_category_product_image( $term->term_id );

@@ -157,7 +157,7 @@ ZASADY (bezwzględne):
 - Każdą wartość każdego zachowanego atrybutu przetłumacz na polski (np. "Warm White" -> "Ciepła biel", "EU Plug" -> "EU"). Podaj wszystkie wartości z listy, bez wyjątku.
 - Atrybut zawierający tylko nieprecyzyjny zakres z filtra (np. Wattage "0-5W") albo dane sprzeczne: ustaw {"drop": true} (atrybut zostanie usunięty ze sklepu).
 - Atrybut z jedną wartością u wszystkich wariantów ustaw "variation": false, chyba że jest jedynym atrybutem produktu - wtedy true.
-- KATEGORIA: wybierz kategorię według tego, czym produkt NAPRAWDĘ jest (nie według słów w tytule). Lista istniejących kategorii jest w "existing_categories". Użyj istniejącej, jeśli pasuje. Jeśli żadna nie pasuje, zaproponuj nową: polska nazwa w liczbie mnogiej, 1-3 słowa, bez nazw marek; maksymalnie 3 poziomy ["Kategoria główna", "Podkategoria", "Węższa podkategoria"], np. ["Sport i turystyka", "Camping", "Materace i maty"]. Wybierz szeroką kategorię główną (np. "Zabawki i gry", "Oświetlenie", "Sport i turystyka") i, jeśli sensowne, węższą podkategorię, a trzeci poziom tylko gdy w danej podkategorii jest wyraźna grupa produktów (np. materace, pompki, krzesła). Nie twórz kategorii dla pojedynczego produktu, jeśli pasuje szersza istniejąca.
+- KATEGORIA: wybierz kategorię według tego, czym produkt NAPRAWDĘ jest (nie według słów w tytule). Lista istniejących kategorii jest w "existing_categories". Użyj istniejącej, jeśli pasuje. Jeśli żadna nie pasuje, zaproponuj nową: polska nazwa w liczbie mnogiej, 1-3 słowa, bez nazw marek; maksymalnie 3 poziomy ["Kategoria główna", "Podkategoria", "Węższa podkategoria"], np. ["Sport i turystyka", "Camping", "Materace i maty"]. Wybierz szeroką kategorię główną (np. "Zabawki i gry", "Oświetlenie", "Sport i turystyka") i, jeśli sensowne, węższą podkategorię, a trzeci poziom tylko gdy w danej podkategorii jest wyraźna grupa produktów (np. materace, pompki, krzesła). Nie twórz kategorii dla pojedynczego produktu, jeśli pasuje szersza istniejąca. KATALOG KATEGORII: jeśli w danych jest lista "category_catalog", kategoria główna MUSI być dokładnie jedną z głównych kategorii z tej listy (pisownia jak na liście). Podkategorię też wybierz z tej listy, jeśli pasuje; nową podkategorię (poziom 2 lub 3) zaproponuj tylko pod kategorią główną z listy, gdy żadna z listy nie pasuje. Nigdy nie twórz nowej kategorii głównej. Gdy nic nie pasuje, użyj "Inne produkty".
 - MARKA (pole "brand"): podaj nazwę marki/producenta DOKŁADNIE tak, jak jest zapisana w źródle (pole "Brand Name" albo pierwsze słowo/słowa tytułu, gdy to wyraźnie marka), tylko do filtra marek w sklepie. Zwróć null, gdy: brak marki, wartość to "NoEnName", "No Brand", "Generic", "OEM", "Other", nazwa sklepu/sprzedawcy (Store, Shop, Official, Trading, Ltd), nazwa kraju, albo nie masz pewności. Nie zgaduj i nie twórz marek. Lista marek już istniejących w sklepie jest w "existing_brands": jeśli to ta sama marka, użyj dokładnie jej pisowni. Marki NIE wpisuj do tytułu ani opisu (zakaz wyżej obowiązuje).
 
 FORMAT ODPOWIEDZI:
@@ -386,6 +386,9 @@ TXT;
 				$e[] = "bad category name: $name";
 			}
 		}
+		if ( $cat && function_exists( 'ace_catalog_top' ) && ! ace_catalog_top( $cat[0] ) ) {
+			$e[] = 'main category not in the category catalogue: ' . $cat[0] . ' (choose one of the main categories in category_catalog)';
+		}
 		$plans = isset( $c['attrs'] ) && is_array( $c['attrs'] ) ? $c['attrs'] : array();
 		$names = array();
 		foreach ( $attrs as $label => $a ) {
@@ -460,6 +463,11 @@ TXT;
 
 	/** Category levels: main > sub > narrower sub (Sport i turystyka > Camping > Materace i maty). */
 	const MAX_DEPTH = 3;
+
+	/** The theme's fixed category catalogue as lines ("Main", "Main > Sub"), or none when the theme does not provide it. */
+	public static function catalog_lines() {
+		return function_exists( 'ace_catalog_lines' ) ? ace_catalog_lines() : array();
+	}
 
 	/** The shop's category tree as text lines ("Parent", "Parent > Child") for the AI. */
 	public static function tree_lines() {
@@ -537,6 +545,20 @@ TXT;
 	 */
 	public static function resolve_category( $path, $over_cap = false ) {
 		$path   = array_slice( array_values( array_filter( array_map( 'trim', (array) $path ) ) ), 0, self::MAX_DEPTH );
+		// With the theme's catalogue: the main category must be one of its main categories (else "Inne produkty"),
+		// and catalogue names keep the catalogue's spelling. The cap on main categories does not apply to them.
+		$catalog = function_exists( 'ace_catalog_top' ) && $path ? ace_catalog_top( $path[0] ) : null;
+		if ( function_exists( 'ace_catalog_top' ) && $path && ! $over_cap ) {
+			if ( ! $catalog ) {
+				ACE_PC_Settings::log( sprintf( 'Main category "%s" is not in the catalogue: "Inne produkty" used.', $path[0] ) );
+				return self::resolve_category( array( 'Inne produkty' ), true );
+			}
+			$path[0] = $catalog['name'];
+			if ( isset( $path[1] ) && ace_catalog_child( $catalog, $path[1] ) ) {
+				$path[1] = ace_catalog_child( $catalog, $path[1] );
+			}
+			$over_cap = true;
+		}
 		$parent = 0;
 		$leaf   = 0;
 		foreach ( $path as $i => $name ) {
@@ -599,6 +621,7 @@ TXT;
 		$tree   = self::tree_lines();
 		$prompt = "Jesteś redaktorem sklepu internetowego. Dla KAŻDEGO produktu wybierz właściwą kategorię według tego, czym produkt NAPRAWDĘ jest (nie według słów w tytule). Zwróć WYŁĄCZNIE JSON w formacie {\"categories\": {\"<id>\": [\"Kategoria główna\", \"Podkategoria (opcjonalnie)\", \"Węższa podkategoria (opcjonalnie)\"]}}.\n"
 			. "ZASADY: użyj istniejącej kategorii z listy, jeśli pasuje. Jeśli żadna nie pasuje, zaproponuj nową: polska nazwa w liczbie mnogiej, 1-3 słowa, bez marek, maksymalnie 3 poziomy (np. Sport i turystyka > Camping > Materace i maty). Wybieraj szerokie kategorie główne (np. \"Zabawki i gry\", \"Oświetlenie\", \"Sport i turystyka\") i, jeśli sensowne, podkategorię; trzeci poziom tylko dla wyraźnej grupy produktów. Nie twórz kategorii dla pojedynczego produktu, jeśli pasuje szersza.\n"
+			. ( self::catalog_lines() ? "KATALOG KATEGORII (category_catalog): kategoria główna MUSI być jedną z głównych kategorii z tej listy, podkategorię wybierz z listy, jeśli pasuje; nigdy nie twórz nowej kategorii głównej, gdy nic nie pasuje użyj \"Inne produkty\".\n" . implode( "\n", self::catalog_lines() ) . "\n\n" : '' )
 			. "ISTNIEJĄCE KATEGORIE:\n" . implode( "\n", $tree ) . "\n\nPRODUKTY:\n" . wp_json_encode( $items, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT );
 
 		$fake = apply_filters( 'ace_pc_recat_json', null, $items );
@@ -965,6 +988,9 @@ TXT;
 
 		$source_text = self::strip_html( $product->get_description() ? $product->get_description() : $product->get_short_description() );
 		$src         = array( 'title' => $product->get_name(), 'description' => $source_text, 'attributes' => array(), 'existing_categories' => self::tree_lines(), 'existing_brands' => self::brand_names() );
+		if ( self::catalog_lines() ) {
+			$src['category_catalog'] = self::catalog_lines(); // The theme's fixed list: main categories come only from here.
+		}
 		foreach ( $attrs as $label => $a ) {
 			$src['attributes'][] = array( 'name' => $label, 'options' => $a['options'] );
 		}

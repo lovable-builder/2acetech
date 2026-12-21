@@ -684,12 +684,14 @@ msgstr "Rząd kategorii"
 #: inc/customizer-home.php:168
 msgid ""
 "The round pictures under \"Kategorie produktów\". With icons, every category "
-"that has a matching icon shows it; a category without a matching icon uses "
-"its own picture (Products > Categories), else a product photo."
+"shows its drawing from the category catalogue (Products > Categories), so the "
+"row always looks the same. With photos, a category shows its own picture, "
+"else a product photo."
 msgstr ""
 "Okrągłe obrazki pod nagłówkiem „Kategorie produktów”. Przy ikonach każda "
-"kategoria z pasującą ikoną ją pokazuje; kategoria bez pasującej ikony używa "
-"własnego zdjęcia (Produkty > Kategorie), a w razie braku zdjęcia produktu."
+"kategoria pokazuje swój rysunek z katalogu kategorii (Produkty > Kategorie), "
+"więc rząd zawsze wygląda spójnie. Przy zdjęciach kategoria pokazuje własny "
+"obrazek, a gdy go nie ma, zdjęcie produktu."
 
 #: inc/customizer-home.php:177
 msgid "Pictures"
@@ -2146,3 +2148,42 @@ msgstr "Pokaż mniej"
 
 msgid "from"
 msgstr "od"
+
+msgid "Category catalogue"
+msgstr "Katalog kategorii"
+
+msgid "The shop uses a fixed list of main categories, each with its own picture on the homepage. The AI that sorts products picks from this list. This adds the categories that are missing; it never deletes or renames anything. Empty categories stay hidden in the shop."
+msgstr "Sklep używa stałej listy kategorii głównych, każda z własnym rysunkiem na stronie głównej. AI, które porządkuje produkty, wybiera z tej listy. Ten przycisk dodaje brakujące kategorie; niczego nie usuwa ani nie zmienia nazw. Puste kategorie pozostają ukryte w sklepie."
+
+msgid "Done: %1$s created, %2$s were already there."
+msgstr "Gotowe: utworzono %1$s, %2$s już istniało."
+
+msgid "Create the category catalogue"
+msgstr "Utwórz katalog kategorii"
+
+msgid "Not allowed."
+msgstr "Brak uprawnień."
+
+msgid "Previous categories"
+msgstr "Poprzednie kategorie"
+
+msgid "Next categories"
+msgstr "Następne kategorie"
+
+msgid "Beauty"
+msgstr "Uroda"
+
+msgid "Baby"
+msgstr "Dziecko"
+
+msgid "Bag"
+msgstr "Torba"
+
+msgid "Car"
+msgstr "Samochód"
+
+msgid "Tools"
+msgstr "Narzędzia"
+
+msgid "Parcel"
+msgstr "Paczka"

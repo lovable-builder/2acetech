@@ -1,5 +1,5 @@
 <?php
-// Test for 2ACE Seller Hub 0.9.0: the AIN (2ACE Item Number) names the product; it is never the WooCommerce SKU.
+// Test for 2ACE Seller Hub 0.9.0 (still true in 0.9.1): the AIN (2ACE Item Number) names the product; it is never the WooCommerce SKU.
 // Writes /playground/_hub-ain-result.json: every check is "PASS ..." or "FAIL ...".
 $out   = array();
 $calls = array();
@@ -94,7 +94,7 @@ $mk = function ( string $name, string $wc_sku, string $hub_sku, string $seller, 
 
 try {
 	$s = Ace_Hub_Vault::add( 'key-a', array( 'org_name' => 'Seller A' ) );
-	$ok( 'the plugin is version 0.9.0', '0.9.0' === ACE_HUB_VERSION );
+	$ok( 'the plugin is version 0.9.1', '0.9.1' === ACE_HUB_VERSION );
 	$ok( 'AIN shape check', Ace_Hub_Ain::valid( '2A-000101' ) && ! Ace_Hub_Ain::valid( '5901234123457' ) && ! Ace_Hub_Ain::valid( 'CUP' ) );
 
 	// 1. Publishing keeps the seller SKU as the WooCommerce SKU and stores the AIN apart.

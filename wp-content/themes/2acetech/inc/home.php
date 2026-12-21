@@ -49,6 +49,12 @@ function ace_art_choices() {
 		'bottle'     => __( 'Baby bottle', '2acetech' ),
 		'paw'        => __( 'Paw print', '2acetech' ),
 		'chip'       => __( 'Microchip', '2acetech' ),
+		'beauty'     => __( 'Beauty', '2acetech' ),
+		'baby'       => __( 'Baby', '2acetech' ),
+		'bag'        => __( 'Bag', '2acetech' ),
+		'car'        => __( 'Car', '2acetech' ),
+		'tools'      => __( 'Tools', '2acetech' ),
+		'box'        => __( 'Parcel', '2acetech' ),
 	);
 }
 
