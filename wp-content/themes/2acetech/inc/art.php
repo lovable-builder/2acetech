@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * @return string[]
  */
 function ace_art_names() {
-	return array( 'watch', 'laptop', 'headphones', 'camera', 'phone', 'speaker', 'tablet', 'console', 'lamp', 'blocks', 'scooter', 'pot', 'plant', 'tent', 'notebook', 'bottle', 'paw', 'chip' );
+	return array( 'watch', 'laptop', 'headphones', 'camera', 'phone', 'speaker', 'tablet', 'console', 'lamp', 'blocks', 'scooter', 'pot', 'plant', 'tent', 'notebook', 'bottle', 'paw', 'chip', 'beauty', 'baby', 'bag', 'car', 'tools', 'box' );
 }
 
 /**
@@ -367,6 +367,125 @@ SVG;
 <circle cx="292" cy="238" r="7" fill="#1a1c23"/>
 <path d="M96 214v28M82 228h28" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
 <ellipse cx="200" cy="330" rx="140" ry="10" fill="#000" opacity=".1"/>
+SVG;
+			break;
+
+		case 'beauty':
+			$body = <<<SVG
+<defs>
+<linearGradient id="{$p}-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5163"/><stop offset="1" stop-color="#13151b"/></linearGradient>
+<linearGradient id="{$p}-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f9"/><stop offset="1" stop-color="#b8bcc6"/></linearGradient>
+</defs>
+<rect x="92" y="150" width="96" height="186" rx="30" fill="url(#{$p}-light)"/>
+<rect x="92" y="150" width="96" height="186" rx="30" fill="none" stroke="#fff" stroke-opacity=".8"/>
+<rect x="110" y="108" width="60" height="46" rx="12" fill="url(#{$p}-dark)"/>
+<rect x="128" y="76" width="24" height="36" rx="8" fill="url(#{$p}-dark)"/>
+<path d="M152 84h34" stroke="#262932" stroke-width="10" stroke-linecap="round"/>
+<rect x="108" y="222" width="64" height="56" rx="12" fill="var(--art-accent)" fill-opacity=".9"/>
+<path d="M124 250h32" stroke="#fff" stroke-opacity=".8" stroke-width="6" stroke-linecap="round"/>
+<rect x="214" y="232" width="104" height="104" rx="26" fill="url(#{$p}-dark)"/>
+<rect x="206" y="206" width="120" height="36" rx="18" fill="url(#{$p}-light)"/>
+<rect x="206" y="206" width="120" height="36" rx="18" fill="none" stroke="#fff" stroke-opacity=".7"/>
+<circle cx="266" cy="286" r="22" fill="var(--art-accent)"/>
+<circle cx="258" cy="279" r="7" fill="#fff" fill-opacity=".45"/>
+<path d="M300 120l8 18 18 8-18 8-8 18-8-18-18-8 18-8z" fill="var(--art-accent)"/>
+<path d="M248 92l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="var(--art-accent)" opacity=".6"/>
+<ellipse cx="208" cy="356" rx="140" ry="9" fill="#000" opacity=".1"/>
+SVG;
+			break;
+
+		case 'baby':
+			$body = <<<SVG
+<defs>
+<linearGradient id="{$p}-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5163"/><stop offset="1" stop-color="#13151b"/></linearGradient>
+<linearGradient id="{$p}-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f9"/><stop offset="1" stop-color="#b8bcc6"/></linearGradient>
+</defs>
+<path d="M110 196h196a0 0 0 0 1 0 0v18a92 92 0 0 1-92 92h-12a92 92 0 0 1-92-92v-18z" fill="url(#{$p}-dark)"/>
+<path d="M110 196a98 98 0 0 1 98-98v98z" fill="var(--art-accent)"/>
+<path d="M208 98a98 98 0 0 1 98 98h-98z" fill="url(#{$p}-light)"/>
+<path d="M208 98a98 98 0 0 1 98 98h-98z" fill="none" stroke="#fff" stroke-opacity=".7"/>
+<path d="M306 196l30-44" stroke="#262932" stroke-width="10" stroke-linecap="round"/>
+<circle cx="340" cy="146" r="10" fill="#262932"/>
+<path d="M150 296l-22 30M266 296l22 30" stroke="#262932" stroke-width="9" stroke-linecap="round"/>
+<circle cx="124" cy="330" r="24" fill="#1a1c23"/><circle cx="124" cy="330" r="10" fill="#4a5163"/>
+<circle cx="292" cy="330" r="24" fill="#1a1c23"/><circle cx="292" cy="330" r="10" fill="#4a5163"/>
+<path d="M132 226h152" stroke="#fff" stroke-opacity=".14" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="208" cy="362" rx="140" ry="8" fill="#000" opacity=".1"/>
+SVG;
+			break;
+
+		case 'bag':
+			$body = <<<SVG
+<defs>
+<linearGradient id="{$p}-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5163"/><stop offset="1" stop-color="#13151b"/></linearGradient>
+<linearGradient id="{$p}-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f9"/><stop offset="1" stop-color="#b8bcc6"/></linearGradient>
+</defs>
+<path d="M150 150v-24a50 50 0 0 1 100 0v24" fill="none" stroke="#262932" stroke-width="14" stroke-linecap="round"/>
+<path d="M96 150h208l18 176a20 20 0 0 1-20 22H98a20 20 0 0 1-20-22z" fill="url(#{$p}-dark)"/>
+<path d="M96 150h208l18 176a20 20 0 0 1-20 22H98a20 20 0 0 1-20-22z" fill="none" stroke="#fff" stroke-opacity=".12"/>
+<path d="M92 196h216" stroke="#fff" stroke-opacity=".12" stroke-width="4"/>
+<rect x="170" y="214" width="60" height="44" rx="10" fill="var(--art-accent)"/>
+<circle cx="200" cy="236" r="8" fill="#fff" fill-opacity=".85"/>
+<path d="M150 150v30M250 150v30" stroke="url(#{$p}-light)" stroke-width="10" stroke-linecap="round"/>
+<ellipse cx="200" cy="364" rx="130" ry="8" fill="#000" opacity=".1"/>
+SVG;
+			break;
+
+		case 'car':
+			$body = <<<SVG
+<defs>
+<linearGradient id="{$p}-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5163"/><stop offset="1" stop-color="#13151b"/></linearGradient>
+<linearGradient id="{$p}-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f9"/><stop offset="1" stop-color="#b8bcc6"/></linearGradient>
+</defs>
+<path d="M70 244l28-70a30 30 0 0 1 28-20h148a30 30 0 0 1 28 20l28 70z" fill="url(#{$p}-light)"/>
+<path d="M70 244l28-70a30 30 0 0 1 28-20h148a30 30 0 0 1 28 20l28 70z" fill="none" stroke="#fff" stroke-opacity=".7"/>
+<path d="M118 236l20-54a12 12 0 0 1 11-8h46v62zM212 236v-62h46a12 12 0 0 1 11 8l20 54z" fill="#20232c"/>
+<rect x="44" y="232" width="312" height="80" rx="30" fill="url(#{$p}-dark)"/>
+<rect x="60" y="254" width="40" height="18" rx="9" fill="var(--art-accent)"/>
+<rect x="300" y="254" width="40" height="18" rx="9" fill="#f6f7f9" fill-opacity=".85"/>
+<circle cx="120" cy="312" r="34" fill="#1a1c23"/><circle cx="120" cy="312" r="15" fill="#8b909b"/>
+<circle cx="280" cy="312" r="34" fill="#1a1c23"/><circle cx="280" cy="312" r="15" fill="#8b909b"/>
+<path d="M160 270h80" stroke="#fff" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="200" cy="354" rx="160" ry="9" fill="#000" opacity=".1"/>
+SVG;
+			break;
+
+		case 'tools':
+			$body = <<<SVG
+<defs>
+<linearGradient id="{$p}-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5163"/><stop offset="1" stop-color="#13151b"/></linearGradient>
+<linearGradient id="{$p}-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f9"/><stop offset="1" stop-color="#b8bcc6"/></linearGradient>
+</defs>
+<g transform="rotate(-40 200 200)">
+<rect x="186" y="120" width="28" height="210" rx="12" fill="url(#{$p}-light)"/>
+<rect x="186" y="120" width="28" height="210" rx="12" fill="none" stroke="#fff" stroke-opacity=".7"/>
+<path d="M160 60h80v50a40 40 0 0 1-80 0z" fill="url(#{$p}-dark)"/>
+<rect x="188" y="40" width="24" height="54" rx="6" fill="#f6f7f9"/>
+<rect x="182" y="250" width="36" height="84" rx="14" fill="var(--art-accent)"/>
+</g>
+<g transform="rotate(40 200 200)">
+<rect x="188" y="130" width="24" height="200" rx="10" fill="url(#{$p}-dark)"/>
+<path d="M170 66h60v54a12 12 0 0 1-12 12h-36a12 12 0 0 1-12-12z" fill="url(#{$p}-dark)"/>
+<path d="M188 66h24v30h-24z" fill="#f6f7f9"/>
+<rect x="184" y="262" width="32" height="74" rx="12" fill="#262932"/>
+</g>
+<ellipse cx="200" cy="356" rx="130" ry="8" fill="#000" opacity=".1"/>
+SVG;
+			break;
+
+		case 'box':
+			$body = <<<SVG
+<defs>
+<linearGradient id="{$p}-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5163"/><stop offset="1" stop-color="#13151b"/></linearGradient>
+<linearGradient id="{$p}-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f9"/><stop offset="1" stop-color="#b8bcc6"/></linearGradient>
+</defs>
+<path d="M200 82l136 58v140l-136 58-136-58V140z" fill="url(#{$p}-dark)"/>
+<path d="M64 140l136 58 136-58-136-58z" fill="url(#{$p}-light)"/>
+<path d="M64 140l136 58 136-58-136-58z" fill="none" stroke="#fff" stroke-opacity=".7"/>
+<path d="M200 198v140" stroke="#fff" stroke-opacity=".14" stroke-width="4"/>
+<path d="M132 111l136 58v44l-30 13v-44L102 124z" fill="var(--art-accent)"/>
+<path d="M232 260l70-30M232 284l50-22" stroke="#fff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="200" cy="362" rx="140" ry="9" fill="#000" opacity=".1"/>
 SVG;
 			break;
 	}

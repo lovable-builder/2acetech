@@ -1,0 +1,12 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "preferredVersions": { "php": "8.3", "wp": "latest" },
+  "login": true,
+  "plugins": ["woocommerce"],
+  "steps": [
+    { "step": "activateTheme", "themeFolderName": "2acetech" },
+    { "step": "activatePlugin", "pluginPath": "2ace-product-cleaner/2ace-product-cleaner.php" },
+    { "step": "activatePlugin", "pluginPath": "2ace-seller-hub/2ace-seller-hub.php" },
+    { "step": "runPHP", "code": "<?php require '/wordpress/wp-load.php'; require '/playground/test-catalog.php';" }
+  ]
+}

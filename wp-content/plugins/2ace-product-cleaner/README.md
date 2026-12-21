@@ -8,6 +8,10 @@ removed (only Poland variations stay on sale, the others are disabled, not delet
 default category, prices rounded **up** to .99. Products named `RMF-*` / `lig*` and anything already cleaned
 are skipped. Status (draft/published) is never changed.
 
+- **Category catalogue** (v1.8): with the 2acetech theme active, the AI must pick the main category from the theme's fixed
+  catalogue (Products > Categories > "Create the category catalogue"). An answer with another main category is refused and
+  retried; anything that still gets through is filed under "Inne produkty", and catalogue names keep the catalogue's spelling.
+  The 12-main-category cap applies only to names outside the catalogue. Without the theme nothing changes.
 - **Stuck products** (v1.7): (1) when several live variations have the SAME options once "Ships from" is removed (different
   warehouses/prices of one product) the cleaner keeps the cheapest and disables the others (not deleted) instead of failing with
   "Duplicate options remain"; (2) when the AI's answer is not JSON (cut off or refused) it asks once more for a shorter answer, and

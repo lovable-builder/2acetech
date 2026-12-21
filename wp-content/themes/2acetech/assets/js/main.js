@@ -148,9 +148,32 @@
 		};
 		prev && prev.addEventListener('click', () => rail.scrollBy({ left: -step(), behavior: 'smooth' }));
 		next && next.addEventListener('click', () => rail.scrollBy({ left: step(), behavior: 'smooth' }));
+		// A row that fits needs no arrows (and is centred by CSS).
+		const fit = () => section && section.classList.toggle('rail-fits', rail.scrollWidth <= rail.clientWidth + 4);
 		rail.addEventListener('scroll', sync, { passive: true });
-		window.addEventListener('resize', sync, { passive: true });
+		window.addEventListener('resize', () => { sync(); fit(); }, { passive: true });
 		sync();
+		fit();
+		// data-rail-auto (the category row): a slow slide, one tile at a time, back to the start at the end.
+		// It waits while the visitor points at it, touches it, uses the keyboard in it, or prefers less motion.
+		if (!rail.hasAttribute('data-rail-auto') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		let paused = false;
+		const hold = () => { paused = true; };
+		const release = () => { paused = false; };
+		rail.addEventListener('pointerenter', hold);
+		rail.addEventListener('pointerleave', release);
+		rail.addEventListener('focusin', hold);
+		rail.addEventListener('focusout', release);
+		rail.addEventListener('touchstart', () => { paused = true; setTimeout(release, 8000); }, { passive: true });
+		[prev, next].forEach((b) => b && b.addEventListener('click', () => { paused = true; setTimeout(release, 8000); }));
+		setInterval(() => {
+			if (paused || document.hidden || rail.scrollWidth <= rail.clientWidth + 4) return;
+			const tile = rail.firstElementChild;
+			const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
+			const one = tile ? tile.getBoundingClientRect().width + gap : 160;
+			const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4;
+			rail.scrollTo({ left: atEnd ? 0 : rail.scrollLeft + one, behavior: 'smooth' });
+		}, 3500);
 	});
 
 	/* Tabs (WAI-ARIA tabs pattern) --------------------------------------- */

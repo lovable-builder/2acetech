@@ -171,10 +171,26 @@ class Ace_Hub_Publisher {
 		return ( ! is_wp_error( $st ) && 200 === $st[0] && isset( $st[1]['items'][0]['sellable'] ) ) ? max( 0, (int) $st[1]['items'][0]['sellable'] ) : 0;
 	}
 
-	/** Finds or creates the category path (up to 3 levels); returns the id of the deepest term. */
+	/**
+	 * Finds or creates the category path (up to 3 levels); returns the id of the deepest term.
+	 * With the theme's category catalogue, the main category must be one of its main categories (else "Inne produkty")
+	 * and catalogue names keep the catalogue's spelling, so no new main category appears on the homepage.
+	 */
 	private static function category( array $path ): int {
+		$path = array_slice( array_values( array_filter( array_map( 'trim', $path ) ) ), 0, 3 );
+		if ( $path && function_exists( 'ace_catalog_top' ) ) {
+			$top = ace_catalog_top( $path[0] );
+			if ( ! $top ) {
+				$path = array( 'Inne produkty' );
+			} else {
+				$path[0] = $top['name'];
+				if ( isset( $path[1] ) && ace_catalog_child( $top, $path[1] ) ) {
+					$path[1] = ace_catalog_child( $top, $path[1] );
+				}
+			}
+		}
 		$parent = 0;
-		foreach ( array_slice( array_values( array_filter( array_map( 'trim', $path ) ) ), 0, 3 ) as $name ) {
+		foreach ( $path as $name ) {
 			$found = term_exists( $name, 'product_cat', $parent );
 			if ( ! $found ) {
 				$found = wp_insert_term( $name, 'product_cat', array( 'parent' => $parent ) );
