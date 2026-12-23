@@ -363,15 +363,33 @@ class ACEPU_Store {
 		return (int) $wpdb->insert_id;
 	}
 
-	/** An earlier coupon this e-mail got from this pop-up, or ''. */
-	public static function lead_coupon( $popup_id, $email ) {
-		global $wpdb;
-		return (string) $wpdb->get_var( $wpdb->prepare( 'SELECT coupon FROM ' . self::leads_table() . ' WHERE popup_id = %d AND email = %s ORDER BY id DESC LIMIT 1', $popup_id, $email ) ); // phpcs:ignore WordPress.DB
+	/**
+	 * An earlier coupon this e-mail got from this pop-up, or ''.
+	 *
+	 * @param string $since Shop-time 'Y-m-d H:i:s': only leads from then on count (daily surprise). '' = ever.
+	 */
+	public static function lead_coupon( $popup_id, $email, $since = '' ) {
+		return self::lead_field( 'coupon', $popup_id, $email, $since );
 	}
 
 	/** The gift label stored with an earlier lead of this e-mail, or ''. */
-	public static function lead_prize( $popup_id, $email ) {
+	public static function lead_prize( $popup_id, $email, $since = '' ) {
+		return self::lead_field( 'prize', $popup_id, $email, $since );
+	}
+
+	private static function lead_field( $col, $popup_id, $email, $since ) {
 		global $wpdb;
-		return (string) $wpdb->get_var( $wpdb->prepare( 'SELECT prize FROM ' . self::leads_table() . ' WHERE popup_id = %d AND email = %s ORDER BY id DESC LIMIT 1', $popup_id, $email ) ); // phpcs:ignore WordPress.DB
+		$col = 'prize' === $col ? 'prize' : 'coupon';
+		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT $col FROM " . self::leads_table() . ' WHERE popup_id = %d AND email = %s AND created >= %s ORDER BY id DESC LIMIT 1', $popup_id, $email, '' === $since ? '1970-01-01 00:00:00' : $since ) ); // phpcs:ignore WordPress.DB
+	}
+
+	/** Start of today in shop time, as stored in the leads table. */
+	public static function today_start() {
+		return wp_date( 'Y-m-d' ) . ' 00:00:00';
+	}
+
+	/** Next midnight in shop time, as a timestamp. */
+	public static function next_midnight() {
+		return ( new DateTime( 'tomorrow', wp_timezone() ) )->getTimestamp();
 	}
 }

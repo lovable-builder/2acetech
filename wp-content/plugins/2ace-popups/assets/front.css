@@ -258,3 +258,28 @@ html.acepu-lock { overflow: hidden; }
 .acepu--phone.acepu--wheel .acepu__media--wheel { height: auto !important; padding: 30px 20px 22px; }
 .acepu--phone.acepu--wheel .acepu__wheel { width: min(76vw, 290px); }
 @media (prefers-reduced-motion: reduce) { .acepu__disc { transition-duration: 0.6s; } }
+
+/* Daily surprise: "come back tomorrow" and the floating gift button ------------------------------------ */
+.acepu__back { width: 100%; margin-top: 4px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--ac) 10%, transparent); }
+.acepu__back p { margin: 0; }
+.acepu__back-t { font-weight: 700; }
+.acepu__back-n { margin-top: 4px !important; font-size: 0.9rem; opacity: 0.8; }
+.acepu__back-n b { font-variant-numeric: tabular-nums; }
+
+.acepu-launch {
+	position: fixed; left: 16px; bottom: 16px; z-index: 99980;
+	display: inline-flex; align-items: center; gap: 8px;
+	padding: 11px 16px 11px 13px; border-radius: 999px;
+	background: var(--ac, #f50505); color: var(--acfg, #fff);
+	font: 700 0.9rem/1 system-ui, sans-serif; text-decoration: none;
+	box-shadow: 0 6px 20px rgba(11, 11, 13, 0.25);
+	transition: transform 0.2s ease;
+}
+.acepu-launch[hidden] { display: none; }
+.acepu-launch:hover, .acepu-launch:focus-visible { transform: translateY(-2px); color: var(--acfg, #fff); }
+.acepu-launch svg { flex: none; }
+.acepu-launch__dot { position: absolute; top: 4px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #ffd400; box-shadow: 0 0 0 2px var(--ac, #f50505); animation: acepu-pulse 1.8s ease-in-out infinite; }
+.acepu-launch.is-played .acepu-launch__dot { display: none; }
+@keyframes acepu-pulse { 50% { transform: scale(1.35); } }
+@media (max-width: 640px) { .acepu-launch { left: 12px; bottom: 12px; padding: 12px; } .acepu-launch__t { display: none; } }
+@media (prefers-reduced-motion: reduce) { .acepu-launch__dot { animation: none; } .acepu-launch { transition: none; } }

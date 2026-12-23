@@ -1,0 +1,118 @@
+<?php
+// Test: free gift in the cart (theme) and the daily surprise wheel (2ACE Popups 1.2.0).
+// Writes /playground/_gift-daily-result.json
+$out = array();
+try {
+	/* ================= Free gift ================= */
+	$mk = function ( $name, $price, $stock = 'instock' ) {
+		$p = new WC_Product_Simple(); $p->set_name( $name ); $p->set_status( 'publish' ); $p->set_regular_price( $price ); $p->set_stock_status( $stock ); return $p->save();
+	};
+	$big   = $mk( 'Wentylator', '190' );
+	$small = $mk( 'Lampka', '30' );
+	$gift  = $mk( 'Brelok LED', '19' );
+	$gone  = $mk( 'Brak', '9', 'outofstock' );
+	$fields = apply_filters( 'woocommerce_get_settings_products', array(), 'ace_gift' );
+	$ids    = array_column( $fields, 'id' );
+	$out['g1: settings section with on/min/products'] = in_array( 'ace_gift_on', $ids, true ) && in_array( 'ace_gift_min', $ids, true ) && in_array( 'ace_gift_products', $ids, true );
+	$out['g1: section listed'] = isset( apply_filters( 'woocommerce_get_sections_products', array() )['ace_gift'] );
+
+	update_option( 'ace_gift_on', 'yes' ); update_option( 'ace_gift_min', 200 ); update_option( 'ace_gift_products', array( $gone, $gift ) );
+	wc_load_cart();
+	$cart = WC()->cart; $cart->empty_cart();
+	$cart->add_to_cart( $small, 1 ); $cart->calculate_totals();
+	$out['g2: below the value: no gift'] = '' === ace_gift_key( $cart );
+	$st = ace_gift_state();
+	$out['g2: message says how much is missing'] = false !== strpos( $st['text'], '170' ) && ! $st['done'] && $st['pct'] > 0;
+	$out['g2: message is plain text (no &#36; or &nbsp; entities)'] = false === strpos( $st['text'], '&' );
+	$cart->add_to_cart( $big, 1 ); $cart->calculate_totals();
+	$key = ace_gift_key( $cart );
+	$out['g3: above the value: gift added'] = '' !== $key && $gift === $cart->get_cart()[ $key ]['product_id'];
+	$out['g3: never the out-of-stock product'] = $gone !== ( $cart->get_cart()[ $key ]['product_id'] ?? 0 );
+	$out['g3: gift costs 0, totals unchanged'] = 0.0 === (float) $cart->get_cart()[ $key ]['line_total'] && 220.0 === (float) $cart->get_subtotal();
+	$out['g3: one gift only'] = 1 === count( array_filter( $cart->get_cart(), function ( $i ) { return ! empty( $i['ace_gift'] ); } ) );
+	$cart->calculate_totals();
+	$out['g3: still one gift after another recalculation'] = 1 === count( array_filter( $cart->get_cart(), function ( $i ) { return ! empty( $i['ace_gift'] ); } ) );
+	$st = ace_gift_state();
+	$out['g3: message: gift in cart'] = $st['done'] && false !== strpos( $st['text'], 'Brelok' );
+	$out['g3: quantity locked (classic and block)'] = '1' === ace_gift_item_qty( 'INPUT', $key, $cart->get_cart()[ $key ] ) && false === ace_gift_qty_editable( true, null, $cart->get_cart()[ $key ] );
+	$cart->set_quantity( $key, 5 ); $cart->calculate_totals();
+	$k2 = ace_gift_key( $cart );
+	$out['g3: quantity forced back to 1'] = $k2 && 1 === (int) $cart->get_cart()[ $k2 ]['quantity'];
+	$out['g3: totals after quantity change still 220'] = 220.0 === (float) $cart->get_subtotal();
+	// A coupon brings the value under 200: the gift goes.
+	$c = new WC_Coupon(); $c->set_code( 'minus30' ); $c->set_discount_type( 'fixed_cart' ); $c->set_amount( 30 ); $c->save();
+	$cart->apply_coupon( 'minus30' ); $cart->calculate_totals();
+	$out['g4: discount under the value removes the gift'] = '' === ace_gift_key( $cart );
+	$out['g4: our removal is not a refusal'] = ! WC()->session->get( 'ace_gift_declined' );
+	$cart->remove_coupon( 'minus30' ); $cart->calculate_totals();
+	$k3 = ace_gift_key( $cart );
+	$out['g4: back above: gift back'] = '' !== $k3;
+	// The customer removes it.
+	$cart->remove_cart_item( $k3 ); $cart->calculate_totals();
+	$out['g5: removed by the customer stays removed'] = '' === ace_gift_key( $cart ) && WC()->session->get( 'ace_gift_declined' );
+	$out['g5: no nagging message after refusal'] = '' === ace_gift_state()['text'];
+	WC()->session->set( 'ace_gift_declined', false );
+	// Off: no gift.
+	update_option( 'ace_gift_on', 'no' ); $cart->calculate_totals();
+	$out['g6: switched off: gift goes'] = '' === ace_gift_key( $cart );
+	update_option( 'ace_gift_on', 'yes' );
+	update_option( 'ace_gift_products', array( $gone ) ); WC()->session->set( 'ace_gift_pick', 0 ); $cart->calculate_totals();
+	$out['g6: only out-of-stock gifts: nothing added, no message'] = '' === ace_gift_key( $cart ) && '' === ace_gift_state()['text'];
+	update_option( 'ace_gift_products', array( $gift ) ); $cart->calculate_totals();
+	// Order line note.
+	$line = new WC_Order_Item_Product();
+	ace_gift_order_line( $line, 'k', array( 'ace_gift' => 1 ) );
+	$out['g7: order line marked as free gift'] = 'yes' === $line->get_meta( '_ace_gift' );
+	$out['g7: cart shows Free instead of price'] = false !== strpos( ace_gift_item_price( '19 zł', array( 'ace_gift' => 1 ) ), 'gift-free' );
+	// Product page line.
+	delete_transient( 'ace_gift_ready' );
+	ob_start(); ace_gift_product_line(); $pl = ob_get_clean();
+	$out['g8: product page line with the value'] = false !== strpos( $pl, 'gift-line' ) && false !== strpos( $pl, '200' );
+	load_textdomain( 'ace-pl', get_template_directory() . '/languages/pl_PL.mo' );
+	$out['g9: Polish'] = 'Prezent gratis' === __( 'Free gift', 'ace-pl' );
+	$cart->add_to_cart( $big, 1 ); $cart->calculate_totals();
+	$res  = rest_do_request( new WP_REST_Request( 'GET', '/wc/store/v1/cart' ) );
+	$data = json_decode( wp_json_encode( $res->get_data() ), true );
+	$ext  = $data['extensions']->ace_gift ?? ( $data['extensions']['ace_gift'] ?? null );
+	$ext  = is_object( $ext ) ? (array) $ext : $ext;
+	$giftline = array_filter( $data['items'] ?? array(), function ( $i ) { $e = is_object( $i['extensions'] ) ? (array) $i['extensions'] : $i['extensions']; $g = $e['ace_gift'] ?? null; $g = is_object( $g ) ? (array) $g : $g; return ! empty( $g['gift'] ); } );
+	$out['g10: block cart data carries the gift message'] = is_array( $ext ) && ! empty( $ext['text'] ) && true === $ext['done'];
+	$out['g10: block cart line flagged as gift, quantity not editable'] = 1 === count( $giftline ) && false === array_values( $giftline )[0]['quantity_limits']['editable'];
+	$cart->empty_cart();
+
+	/* ================= Daily surprise wheel ================= */
+	wp_set_current_user( 0 );
+	$pre = acepu_presets()['daily']['set'];
+	$pid = wp_insert_post( array( 'post_type' => 'ace_popup', 'post_status' => 'publish', 'post_title' => 'Niespodzianka' ) );
+	ACEPU_Store::save( $pid, ACEPU_Store::sanitize( array_merge( $pre, array( 'prizes' => array(
+		array( 'label' => '-5%', 'kind' => 'percent', 'amount' => 5, 'weight' => 1 ),
+		array( 'label' => '-10%', 'kind' => 'percent', 'amount' => 10, 'weight' => 1 ),
+	) ) ) ) );
+	$s = ACEPU_Store::get( $pid );
+	$out['d1: preset is daily, with button, 1-day codes'] = 1 === (int) $s['daily'] && 1 === (int) $s['launcher'] && 1 === (int) $s['gen_days'];
+	$h = ACEPU_Render::html( $pid, $s );
+	$out['d1: come-back block rendered'] = false !== strpos( $h, 'data-acepu-back' ) && false !== strpos( $h, 'Wróć jutro' );
+	$l = ACEPU_Render::launcher( $pid, $s );
+	$out['d1: gift button links to the pop-up, hidden until the script allows'] = false !== strpos( $l, 'href="#acepu-' . $pid . '"' ) && false !== strpos( $l, ' hidden' ) && false !== strpos( $l, 'Niespodzianka dnia' );
+	$spin = function () use ( $pid ) { $_SERVER['REMOTE_ADDR'] = '10.0.0.' . wp_rand( 1, 250 ); $r = new WP_REST_Request( 'POST', '/ace-popups/v1/spin' ); $r->set_param( 'popup', $pid ); return ACEPU_Front::rest_spin( $r )->get_data(); };
+	$sign = function ( $token, $email ) use ( $pid ) { $r = new WP_REST_Request( 'POST', '/ace-popups/v1/signup' ); foreach ( array( 'popup' => $pid, 'spin' => $token, 'email' => $email, 'c1' => '1' ) as $k => $v ) { $r->set_param( $k, $v ); } return ACEPU_Front::rest_signup( $r )->get_data(); };
+	$a = $spin(); $r1 = $sign( $a['token'], 'jan@example.com' );
+	$out['d2: first win today: code and countdown end'] = ! empty( $r1['code'] ) && empty( $r1['again'] ) && $r1['next'] > time() && $r1['next'] <= time() + DAY_IN_SECONDS;
+	$cpn = new WC_Coupon( $r1['code'] );
+	$out['d2: code valid about one day'] = $cpn->get_date_expires() && $cpn->get_date_expires()->getTimestamp() <= time() + DAY_IN_SECONDS + 60;
+	$b = $spin(); $r2 = $sign( $b['token'], 'jan@example.com' );
+	$out['d3: second win the same day: same code'] = $r2['code'] === $r1['code'] && ! empty( $r2['again'] );
+	global $wpdb;
+	$wpdb->query( $wpdb->prepare( 'UPDATE ' . ACEPU_Store::leads_table() . ' SET created = %s WHERE popup_id = %d', wp_date( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ), $pid ) ); // phpcs:ignore
+	$c = $spin(); $r3 = $sign( $c['token'], 'jan@example.com' );
+	$out['d4: next day: a new code'] = ! empty( $r3['code'] ) && $r3['code'] !== $r1['code'] && empty( $r3['again'] );
+	// A normal wheel still gives one gift ever.
+	$n = $s; $n['daily'] = 0; ACEPU_Store::save( $pid, $n );
+	$wpdb->query( $wpdb->prepare( 'UPDATE ' . ACEPU_Store::leads_table() . ' SET created = %s WHERE popup_id = %d', wp_date( 'Y-m-d H:i:s', time() - 3 * DAY_IN_SECONDS ), $pid ) ); // phpcs:ignore
+	$d = $spin(); $r4 = $sign( $d['token'], 'jan@example.com' );
+	$out['d5: normal wheel: once ever, no countdown'] = ! empty( $r4['again'] ) && ! isset( $r4['next'] );
+	load_textdomain( 'acepu-pl', WP_PLUGIN_DIR . '/2ace-popups/languages/2ace-popups-pl_PL.mo' );
+	$out['d6: plugin texts in Polish'] = 'Kolejna niespodzianka za' === __( 'Next surprise in', 'acepu-pl' ) && 'Użyj teraz' === __( 'Use it now', 'acepu-pl' );
+	$out['d6: version 1.2.0'] = '1.2.0' === ACEPU_VERSION;
+} catch ( Throwable $e ) { $out['ERROR'] = $e->getMessage() . ' @ ' . basename( $e->getFile() ) . ':' . $e->getLine(); }
+file_put_contents( '/playground/_gift-daily-result.json', wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) );

@@ -29,7 +29,7 @@ try {
 	}
 	$out['all presets render cleanly'] = array() === $bad;
 	$out['bad presets'] = $bad;
-	$out['9 presets'] = 9 === count( acepu_presets() );
+	$out['10 presets'] = 10 === count( acepu_presets() );
 
 	/* ---- Render details ---- */
 	$mail = ACEPU_Store::sanitize( wp_parse_args( acepu_presets()['welcome']['set'], ACEPU_Store::defaults() ) );
@@ -238,7 +238,7 @@ try {
 	$out['stats box shows a preview link and the #acepu-ID'] = false !== strpos( $side, 'acepu_preview=' ) && false !== strpos( $side, '#acepu-' . $em );
 	$u = new WP_User( $uid ); $u->set_role( 'administrator' ); wp_set_current_user( 0 ); wp_set_current_user( $uid );
 	ob_start(); ACEPU_Admin::page_templates(); $tp = ob_get_clean();
-	$out['template gallery: blank + 9 templates'] = 10 === substr_count( $tp, 'class="acepu-card"' );
+	$out['template gallery: blank + 10 templates'] = 11 === substr_count( $tp, 'class="acepu-card"' );
 	$out['status labels'] = 'live' === ACEPU_Admin::status( get_post( $pA ) )[0] && 'off' === ACEPU_Admin::status( get_post( $pD ) )[0] && 'ended' === ACEPU_Admin::status( get_post( $pC ) )[0];
 	ob_start(); ACEPU_Admin::column( 'acepu_r', $em ); $col = ob_get_clean();
 	$out['list column shows results'] = false !== strpos( $col, 'shown' );
