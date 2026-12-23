@@ -2199,3 +2199,72 @@ msgstr "Godziny obsługi klienta (obok telefonu, np. pn–pt 9:00–17:00)"
 
 msgid "TikTok URL"
 msgstr "Adres TikTok"
+
+msgid "up to %s"
+msgstr "do %s"
+
+msgid "You save up to %1$s (%2$s%%)"
+msgstr "Oszczędzasz do %1$s (%2$s%%)"
+
+msgid "You save %1$s (%2$s%%)"
+msgstr "Oszczędzasz %1$s (%2$s%%)"
+
+msgid "Daily deal"
+msgstr "Okazja dnia"
+
+msgid "Show this product as the \"Daily deal\" on the homepage. It needs a sale price and a sale end date (Schedule) within the next 48 hours; the countdown runs to that date."
+msgstr "Pokaż ten produkt jako „Okazję dnia” na stronie głównej. Potrzebna jest cena promocyjna i data końca promocji (Harmonogram) w ciągu najbliższych 48 godzin; odliczanie biegnie do tej daty."
+
+msgid "Show on the Promotions page"
+msgstr "Pokaż na stronie Promocje"
+
+msgid "List this code publicly on the Promotions page while it can still be used. The coupon description is shown as its text."
+msgstr "Pokaż ten kod publicznie na stronie Promocje, dopóki można go użyć. Opis kuponu jest wyświetlany jako jego tekst."
+
+msgid "−%s%%"
+msgstr "−%s%%"
+
+msgid "%s per product"
+msgstr "%s na produkt"
+
+msgid "Discount codes"
+msgstr "Kody rabatowe"
+
+msgid "Free delivery"
+msgstr "Darmowa dostawa"
+
+msgid "Code:"
+msgstr "Kod:"
+
+msgid "Minimum order %s"
+msgstr "Minimalne zamówienie %s"
+
+msgid "Valid until %s"
+msgstr "Ważny do %s"
+
+msgid "Not valid on products already on sale"
+msgstr "Nie dotyczy produktów już przecenionych"
+
+msgid "Cannot be combined with other codes"
+msgstr "Nie łączy się z innymi kodami"
+
+msgid "Each saving is counted from the lowest price of the 30 days before the discount."
+msgstr "Każda oszczędność liczona jest od najniższej ceny z 30 dni przed obniżką."
+
+msgid "There are no products on sale right now."
+msgstr "Obecnie nie mamy produktów w promocji."
+
+msgid "See all products"
+msgstr "Zobacz wszystkie produkty"
+
+msgid "Copied"
+msgstr "Skopiowano"
+
+msgid "The price ends in:"
+msgstr "Cena obowiązuje jeszcze:"
+
+msgid "This deal has ended."
+msgstr "Ta okazja już się zakończyła."
+
+msgid "See the deal"
+msgstr "Zobacz okazję"

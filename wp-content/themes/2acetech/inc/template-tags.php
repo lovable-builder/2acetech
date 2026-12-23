@@ -758,7 +758,9 @@ function ace_product_card( $item ) {
 		if ( $created && $created->getTimestamp() > strtotime( '-30 days' ) ) {
 			$badges[] = 'new';
 		}
-		if ( $item->is_on_sale() ) {
+		// A sale badge only for a real reduction against the 30-day lowest price, showing the amount saved.
+		$saving = function_exists( 'ace_saving_badge' ) ? ace_saving_badge( $item ) : '';
+		if ( '' !== $saving ) {
 			$badges[] = 'sale';
 		}
 		if ( ! $item->is_in_stock() ) {
@@ -772,7 +774,7 @@ function ace_product_card( $item ) {
 
 	$labels = array(
 		'new'  => __( 'New', '2acetech' ),
-		'sale' => __( 'Sale', '2acetech' ),
+		'sale' => empty( $saving ) ? __( 'Sale', '2acetech' ) : $saving,
 		'out'  => __( 'Sold out', '2acetech' ),
 	);
 	?>
