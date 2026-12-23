@@ -251,6 +251,21 @@ class ACEPU_Front {
 		wp_add_inline_script( 'acepu-front', 'window.acePopups=' . wp_json_encode( $cfg ) . ';', 'before' );
 	}
 
+	/**
+	 * The daily wheel shown on this page (highest priority), for a theme tile that opens it.
+	 *
+	 * @return array|null array( id, settings ) or null when there is none.
+	 */
+	public static function daily_wheel() {
+		$best = null;
+		foreach ( self::chosen() as $id => $s ) {
+			if ( 'wheel' === $s['mode'] && ! empty( $s['daily'] ) && ( ! $best || $s['priority'] > $best[1]['priority'] ) ) {
+				$best = array( (int) $id, $s );
+			}
+		}
+		return $best;
+	}
+
 	public static function markup() {
 		$launch = null;
 		foreach ( self::chosen() as $id => $s ) {
