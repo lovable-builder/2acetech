@@ -400,6 +400,13 @@
 
 	/* The floating gift button. ----------------------------------------------- */
 	function markLaunch() {
+		// Theme tiles (e.g. on the home page) that open a daily wheel: same window, played state.
+		document.querySelectorAll('[data-acepu-tile]').forEach((t) => {
+			const tp = cfg.popups.find((x) => x.id === parseInt(t.dataset.acepuTile, 10));
+			if (!tp || (!cfg.preview && !inWindow(tp))) { t.hidden = true; return; }
+			t.hidden = false;
+			t.classList.toggle('is-played', !!(tp.daily && today(tp.id)));
+		});
 		const b = document.querySelector('[data-acepu-launch]');
 		if (!b) return;
 		const p = cfg.popups.find((x) => x.id === parseInt(b.dataset.acepuLaunch, 10));

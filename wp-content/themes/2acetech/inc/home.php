@@ -277,6 +277,7 @@ function ace_trust_items() {
 function ace_home_sections() {
 	return array(
 		'trust'       => __( 'Trust strip', '2acetech' ),
+		'surprise'    => __( 'Daily surprise and free gift', '2acetech' ),
 		'categories'  => __( 'Category tiles', '2acetech' ),
 		'featured'    => __( 'Featured products', '2acetech' ),
 		'promos'      => __( 'Promo banners', '2acetech' ),
@@ -346,6 +347,9 @@ function ace_render_home_section( $key ) {
 	switch ( $key ) {
 		case 'trust':
 			get_template_part( 'template-parts/trust' );
+			break;
+		case 'surprise':
+			get_template_part( 'template-parts/surprise' ); // Prints nothing while neither is switched on.
 			break;
 		case 'categories':
 			get_template_part( 'template-parts/categories' );

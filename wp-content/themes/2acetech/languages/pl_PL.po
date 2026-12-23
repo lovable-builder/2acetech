@@ -2310,3 +2310,36 @@ msgstr "Dodaj produkty za jeszcze %s i odbierz prezent gratis!"
 
 msgid "Free gift with orders from %s"
 msgstr "Prezent gratis do zamówień od %s"
+
+msgid "Daily surprise and free gift"
+msgstr "Niespodzianka dnia i prezent gratis"
+
+msgid "Surprise of the day"
+msgstr "Niespodzianka dnia"
+
+msgid "Spin the wheel and get your discount"
+msgstr "Zakręć kołem i odbierz swój rabat"
+
+msgid "Once a day · No account needed"
+msgstr "Raz dziennie · Bez zakładania konta"
+
+msgid "Today's surprise is yours. Come back tomorrow for the next one!"
+msgstr "Dzisiejsza niespodzianka jest Twoja. Wróć jutro po kolejną!"
+
+msgid "Check your surprise"
+msgstr "Sprawdź niespodziankę"
+
+msgid "See your code"
+msgstr "Zobacz swój kod"
+
+msgid "A free gift with orders from %s"
+msgstr "Prezent gratis do zamówień od %s"
+
+msgid "We add one of our gifts to your cart automatically."
+msgstr "Jeden z naszych prezentów dodamy do koszyka automatycznie."
+
+msgid "We add %s to your cart automatically."
+msgstr "%s dodamy do koszyka automatycznie."
+
+msgid "Browse products"
+msgstr "Zobacz produkty"

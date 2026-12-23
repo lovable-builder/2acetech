@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       2ACE Popups
  * Description:       Design your own marketing pop-ups for sales and occasions, with coupons, e-mail sign-up that creates a one-time coupon, many triggers (time, scroll, exit intent, idle, add to cart ...), targeting, schedule, statistics, and AI help for the texts and artwork. No paid plugin needed.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            2ACE sp. z o.o.
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ACEPU_VERSION', '1.2.0' );
+define( 'ACEPU_VERSION', '1.3.0' );
 define( 'ACEPU_FILE', __FILE__ );
 define( 'ACEPU_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ACEPU_URL', plugin_dir_url( __FILE__ ) );
@@ -50,3 +50,13 @@ add_action(
 		}
 	}
 );
+
+/**
+ * The daily surprise wheel shown on the current page, for themes that add a tile opening it
+ * (a link to #acepu-ID with data-acepu-tile="ID").
+ *
+ * @return array|null array( id, settings ) or null.
+ */
+function acepu_daily_wheel() {
+	return ACEPU_Front::daily_wheel();
+}

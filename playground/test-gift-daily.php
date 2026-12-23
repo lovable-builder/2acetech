@@ -1,5 +1,5 @@
 <?php
-// Test: free gift in the cart (theme) and the daily surprise wheel (2ACE Popups 1.2.0).
+// Test: free gift in the cart (theme) and the daily surprise wheel (2ACE Popups 1.3.0) and the home page tiles.
 // Writes /playground/_gift-daily-result.json
 $out = array();
 try {
@@ -113,6 +113,26 @@ try {
 	$out['d5: normal wheel: once ever, no countdown'] = ! empty( $r4['again'] ) && ! isset( $r4['next'] );
 	load_textdomain( 'acepu-pl', WP_PLUGIN_DIR . '/2ace-popups/languages/2ace-popups-pl_PL.mo' );
 	$out['d6: plugin texts in Polish'] = 'Kolejna niespodzianka za' === __( 'Next surprise in', 'acepu-pl' ) && 'Użyj teraz' === __( 'Use it now', 'acepu-pl' );
-	$out['d6: version 1.2.0'] = '1.2.0' === ACEPU_VERSION;
+	$out['d6: version 1.3.0'] = '1.3.0' === ACEPU_VERSION;
+
+	/* ================= Home page tiles ================= */
+	$pt = new ReflectionMethod( 'ACEPU_Front', 'page_type' ); $pt->setAccessible( true );
+	$n['daily'] = 1; $n['pages'] = array_merge( (array) $n['pages'], array( $pt->invoke( null ) ) ); ACEPU_Store::save( $pid, $n ); // Test runs outside a real page.
+	$reset = function () { foreach ( array( 'done' => false, 'chosen' => array() ) as $k => $v ) { $rp = new ReflectionProperty( 'ACEPU_Front', $k ); $rp->setAccessible( true ); $rp->setValue( null, $v ); } };
+	$reset();
+	$w = acepu_daily_wheel();
+	$out['h1: helper finds the published daily wheel'] = is_array( $w ) && $pid === $w[0];
+	$out['h1: section listed in Customizer sections'] = isset( ace_home_sections()['surprise'] );
+	update_option( 'ace_gift_on', 'yes' ); delete_transient( 'ace_gift_ready' );
+	ob_start(); ace_render_home_section( 'surprise' ); $tiles = ob_get_clean();
+	$out['h2: both tiles, side by side'] = false !== strpos( $tiles, 'surprise--two' ) && false !== strpos( $tiles, 'data-acepu-tile="' . $pid . '"' ) && false !== strpos( $tiles, 'href="#acepu-' . $pid . '"' ) && false !== strpos( $tiles, 'surprise__tile--gift' );
+	$out['h2: gift tile shows the value'] = false !== strpos( $tiles, '200' );
+	update_option( 'ace_gift_on', 'no' );
+	ob_start(); ace_render_home_section( 'surprise' ); $one = ob_get_clean();
+	$out['h3: gift off: only the wheel tile'] = false === strpos( $one, 'surprise__tile--gift' ) && false === strpos( $one, 'surprise--two' ) && false !== strpos( $one, 'data-acepu-tile' );
+	wp_update_post( array( 'ID' => $pid, 'post_status' => 'draft' ) ); $reset();
+	ob_start(); ace_render_home_section( 'surprise' ); $none = ob_get_clean();
+	$out['h4: nothing switched on: section prints nothing'] = '' === trim( $none );
+	$out['h5: Polish tile texts'] = 'Sprawdź niespodziankę' === __( 'Check your surprise', 'ace-pl' ) && 'Zobacz produkty' === __( 'Browse products', 'ace-pl' );
 } catch ( Throwable $e ) { $out['ERROR'] = $e->getMessage() . ' @ ' . basename( $e->getFile() ) . ':' . $e->getLine(); }
 file_put_contents( '/playground/_gift-daily-result.json', wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) );
