@@ -8,6 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $phone   = get_theme_mod( 'ace_phone', '' );
+$hours   = trim( (string) get_theme_mod( 'ace_hours', '' ) );
 $email   = get_theme_mod( 'ace_email', 'info@2acetech.pl' );
 $message = get_theme_mod( 'ace_topbar', __( 'Free courier delivery across Poland', '2acetech' ) );
 $wish    = apply_filters( 'ace_wishlist_url', '' );
@@ -29,7 +30,7 @@ $wish    = apply_filters( 'ace_wishlist_url', '' );
 		<p class="topbar__msg"><?php echo esc_html( $message ); ?></p>
 		<ul class="topbar__links">
 			<?php if ( $phone ) : ?>
-				<li><a href="tel:<?php echo esc_attr( preg_replace( '/[^\d+]/', '', $phone ) ); ?>"><?php echo ace_icon( 'phone', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $phone ); ?></a></li>
+				<li><a href="tel:<?php echo esc_attr( preg_replace( '/[^\d+]/', '', $phone ) ); ?>"><?php echo ace_icon( 'phone', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $phone ); ?></a><?php if ( $hours ) : ?> <span class="topbar__hours"><?php echo esc_html( $hours ); ?></span><?php endif; ?></li>
 			<?php endif; ?>
 			<?php if ( $email ) : ?>
 				<li><a href="mailto:<?php echo esc_attr( $email ); ?>"><?php echo ace_icon( 'mail', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $email ); ?></a></li>

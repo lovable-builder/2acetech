@@ -1284,3 +1284,21 @@ ul.page-numbers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 @media (min-width: 961px) and (max-width: 1199px) {
 	.nav__row--cats .primary-nav { display: none; }
 }
+
+/* FAQ (shop page [ace_faq] and the product FAQ tab) */
+.faq { display: grid; gap: 10px; margin: 0 0 28px; }
+.faq details { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.faq summary { cursor: pointer; padding: 14px 44px 14px 18px; font-weight: 700; list-style: none; position: relative; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: var(--accent); }
+.faq details[open] summary::after { content: "–"; }
+.faq details > div, .faq details > p { padding: 0 18px 14px; color: var(--muted); }
+.faq details p { margin: 0 0 8px; }
+.faq-toc ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
+.faq-toc a { display: inline-block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; text-decoration: none; }
+.faq-toc a:hover { border-color: var(--accent); color: var(--accent); }
+h2[id] { scroll-margin-top: 110px; }
+
+/* Omnibus: lowest price in the 30 days before the discount */
+.omnibus { display: block; margin-top: 4px; font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+.topbar__hours { opacity: 0.75; margin-left: 4px; }

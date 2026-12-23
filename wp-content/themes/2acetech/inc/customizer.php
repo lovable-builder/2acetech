@@ -53,6 +53,7 @@ function ace_customize_register( $wp_customize ) {
 	$text_fields = array(
 		'ace_topbar'    => array( __( 'Top bar message', '2acetech' ), __( 'Free courier delivery across Poland', '2acetech' ), 'text' ),
 		'ace_phone'     => array( __( 'Phone', '2acetech' ), ace_seller_defaults()['ace_phone'], 'text' ),
+		'ace_hours'     => array( __( 'Customer service hours (shown next to the phone, e.g. Mon–Fri 9:00–17:00)', '2acetech' ), '', 'text' ),
 		'ace_email'     => array( __( 'Email', '2acetech' ), 'info@2acetech.pl', 'text' ),
 		'ace_address'   => array( __( 'Address', '2acetech' ), ace_seller_defaults()['ace_address'], 'text' ),
 		'ace_seller'    => array( __( 'Seller: company name', '2acetech' ), ace_seller_defaults()['ace_seller'], 'text' ),
@@ -61,6 +62,7 @@ function ace_customize_register( $wp_customize ) {
 		'ace_instagram' => array( __( 'Instagram URL', '2acetech' ), '', 'url' ),
 		'ace_x'         => array( __( 'X (Twitter) URL', '2acetech' ), '', 'url' ),
 		'ace_youtube'   => array( __( 'YouTube URL', '2acetech' ), '', 'url' ),
+		'ace_tiktok'    => array( __( 'TikTok URL', '2acetech' ), '', 'url' ),
 	);
 
 	foreach ( $text_fields as $id => $field ) {

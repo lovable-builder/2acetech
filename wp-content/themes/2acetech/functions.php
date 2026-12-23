@@ -54,6 +54,8 @@ require_once ACE_DIR . '/inc/shop-filters.php';
 require_once ACE_DIR . '/inc/woocommerce.php';
 require_once ACE_DIR . '/inc/product.php';
 require_once ACE_DIR . '/inc/product-details.php';
+require_once ACE_DIR . '/inc/faq.php';
+require_once ACE_DIR . '/inc/omnibus.php';
 require_once ACE_DIR . '/inc/deal.php';
 
 /**

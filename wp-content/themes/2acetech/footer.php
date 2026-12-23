@@ -15,6 +15,7 @@ $social  = array(
 	'instagram' => array( get_theme_mod( 'ace_instagram', '' ), 'Instagram' ),
 	'x'         => array( get_theme_mod( 'ace_x', '' ), 'X' ),
 	'youtube'   => array( get_theme_mod( 'ace_youtube', '' ), 'YouTube' ),
+	'tiktok'    => array( get_theme_mod( 'ace_tiktok', '' ), 'TikTok' ),
 );
 ?>
 <footer class="site-footer">
