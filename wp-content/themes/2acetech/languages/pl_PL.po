@@ -2187,3 +2187,15 @@ msgstr "Narzędzia"
 
 msgid "Parcel"
 msgstr "Paczka"
+
+msgid "Lowest price in the 30 days before the discount: %s"
+msgstr "Najniższa cena z 30 dni przed obniżką: %s"
+
+msgid "FAQ topics"
+msgstr "Tematy pytań"
+
+msgid "Customer service hours (shown next to the phone, e.g. Mon–Fri 9:00–17:00)"
+msgstr "Godziny obsługi klienta (obok telefonu, np. pn–pt 9:00–17:00)"
+
+msgid "TikTok URL"
+msgstr "Adres TikTok"

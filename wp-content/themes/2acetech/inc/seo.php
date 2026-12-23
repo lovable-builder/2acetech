@@ -164,7 +164,7 @@ function ace_share_meta() {
 			'url'      => home_url( '/' ),
 			'logo'     => ACE_URI . '/assets/img/icon-192.png',
 		);
-		$same = array_values( array_filter( array( get_theme_mod( 'ace_facebook' ), get_theme_mod( 'ace_instagram' ), get_theme_mod( 'ace_x' ), get_theme_mod( 'ace_youtube' ) ) ) );
+		$same = array_values( array_filter( array( get_theme_mod( 'ace_facebook' ), get_theme_mod( 'ace_instagram' ), get_theme_mod( 'ace_x' ), get_theme_mod( 'ace_youtube' ), get_theme_mod( 'ace_tiktok' ) ) ) );
 		if ( $same ) {
 			$org['sameAs'] = $same;
 		}
@@ -183,3 +183,54 @@ function ace_drop_default_canonical() {
 	}
 }
 add_action( 'wp', 'ace_drop_default_canonical' );
+
+/* Index hygiene --------------------------------------------------------------- */
+
+/**
+ * No author sitemap: the shop has no author pages worth finding, and the list shows staff login names.
+ *
+ * @param WP_Sitemaps_Provider $provider Provider.
+ * @param string               $name     Provider name.
+ * @return WP_Sitemaps_Provider|false
+ */
+function ace_sitemap_providers( $provider, $name ) {
+	return 'users' === $name ? false : $provider;
+}
+add_filter( 'wp_sitemaps_add_provider', 'ace_sitemap_providers', 10, 2 );
+
+/**
+ * Product tags and blog categories stay out of the sitemap: there are many tags with one or two products each
+ * (thin pages). They still work as links and filters.
+ *
+ * @param array $taxonomies Taxonomies.
+ * @return array
+ */
+function ace_sitemap_taxonomies( $taxonomies ) {
+	unset( $taxonomies['product_tag'] );
+	return $taxonomies;
+}
+add_filter( 'wp_sitemaps_taxonomies', 'ace_sitemap_taxonomies' );
+
+/**
+ * Tag pages: "noindex, follow" (Google follows the product links but does not list the page).
+ *
+ * @param array $robots Robots directives.
+ * @return array
+ */
+function ace_robots( $robots ) {
+	if ( function_exists( 'is_product_tag' ) && is_product_tag() ) {
+		$robots['noindex'] = true;
+		$robots['follow']  = true;
+	}
+	return $robots;
+}
+add_filter( 'wp_robots', 'ace_robots' );
+
+/** Author archives (and ?author=1 look-ups) go to the homepage: they would only reveal login names. */
+function ace_no_author_pages() {
+	if ( is_author() || ( isset( $_GET['author'] ) && ! is_admin() ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		wp_safe_redirect( home_url( '/' ), 301 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'ace_no_author_pages' );

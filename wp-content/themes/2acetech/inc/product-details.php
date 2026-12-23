@@ -100,14 +100,15 @@ function ace_faq_items( $product ) {
 	$out  = array();
 	$text = trim( (string) $product->get_meta( '_ace_faq' ) );
 	if ( '' === $text ) {
-		return $out;
+		// No questions of its own: the category questions plus a few shop questions (inc/faq.php).
+		return function_exists( 'ace_faq_default_for_product' ) ? ace_faq_default_for_product( $product ) : $out;
 	}
 
 	foreach ( preg_split( '/\R\s*\R/', $text ) as $block ) {
 		$lines = array_values( array_filter( array_map( 'trim', preg_split( '/\R/', $block ) ), 'strlen' ) );
 		if ( count( $lines ) >= 2 ) {
 			$question = array_shift( $lines );
-			$out[]    = array( $question, implode( "\n", $lines ) );
+			$out[]    = array( $question, esc_html( implode( "\n", $lines ) ) ); // Answers are HTML from here on (the shop's own carry links).
 		}
 	}
 	return $out;
@@ -171,7 +172,7 @@ function ace_faq_tab() {
 		printf(
 			'<details><summary>%1$s</summary>%2$s</details>',
 			esc_html( $pair[0] ),
-			wp_kses_post( wpautop( esc_html( $pair[1] ) ) )
+			wp_kses( wpautop( $pair[1] ), array( 'a' => array( 'href' => true ), 'p' => array(), 'br' => array() ) )
 		);
 	}
 	echo '</div>';
