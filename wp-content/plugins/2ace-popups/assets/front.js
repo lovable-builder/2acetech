@@ -41,9 +41,13 @@
 	const state = (id) => ls.get('acepu_p' + id, { v: 0, l: 0, c: 0 });
 	const saveState = (id, s) => ls.set('acepu_p' + id, s);
 
+	/* Daily surprise: what the visitor won today (shop day), and when the next day starts. -------- */
+	const shopDay = () => new Date((nowS() + cfg.tzoff) * 1000).toISOString().slice(0, 10);
+	const nextMidnight = () => (Math.floor((nowS() + cfg.tzoff) / 86400) + 1) * 86400 - cfg.tzoff;
+	const today = (id) => { const r = ls.get('acepu_day_' + id, null); return r && r.d === shopDay() ? r : null; };
+
 	/* Rules --------------------------------------------------------------- */
-	const eligible = (p) => {
-		if (cfg.preview) return true;
+	const inWindow = (p) => {
 		const n = nowS();
 		if (p.from && n < p.from) return false;
 		if (p.to && n > p.to) return false;
@@ -59,9 +63,16 @@
 		if (p.cart === 'has' && !hasCart()) return false;
 		if (p.cart === 'empty' && hasCart()) return false;
 		if (p.utm && !p.utm.split(',').some((w) => w.trim() && source.includes(w.trim()))) return false;
+		return true;
+	};
+	const eligible = (p) => {
+		if (cfg.preview) return true;
+		if (!inWindow(p)) return false;
+		const n = nowS();
 		if (p.tr.length === 1 && p.tr[0] === 'click') return true; // Opened on request: no frequency limits.
+		if (p.daily && today(p.id)) return false; // Played today: only the gift button opens it again.
 		const s = state(p.id);
-		if (p.conv && s.c) return false;
+		if (p.conv && s.c && !p.daily) return false; // A daily surprise is offered again the next day.
 		if (p.max && s.v >= p.max) return false;
 		if (p.freq === 'once' && s.v >= 1) return false;
 		if (p.freq === 'days' && s.l && n - s.l < p.fd * 86400) return false;
@@ -134,9 +145,36 @@
 		});
 
 
+		/* Daily surprise: "come back tomorrow" with a countdown, and today's code again. ------------ */
+		const showBack = (rec) => {
+			const done = root.querySelector('.acepu__done');
+			const back = root.querySelector('[data-acepu-back]');
+			if (!done || !back) return;
+			done.querySelector('[data-acepu-code]').textContent = rec.code;
+			done.querySelector('[data-acepu-copy]').dataset.acepuCopy = rec.code;
+			const a = done.querySelector('[data-acepu-apply]');
+			if (rec.apply) a.href = rec.apply + (a.dataset.to ? '&to=' + encodeURIComponent(a.dataset.to) : '');
+			const h3 = done.querySelector('h3');
+			if (h3 && rec.prize) h3.textContent = h3.textContent.replace('{prize}', rec.prize);
+			['[data-acepu-spin]', '[data-acepu-form]', '.acepu__no'].forEach((q) => { const x = root.querySelector(q); if (x) x.hidden = true; });
+			root.querySelectorAll('.acepu__title, .acepu__text').forEach((x) => { x.hidden = true; });
+			done.hidden = false; back.hidden = false;
+			root.classList.add('is-won');
+			const out = back.querySelector('[data-acepu-next]');
+			const end = rec.next || nextMidnight();
+			const tick = () => {
+				const left = Math.max(0, end - nowS());
+				const pad = (v) => String(v).padStart(2, '0');
+				out.textContent = pad(Math.floor(left / 3600)) + ':' + pad(Math.floor(left % 3600 / 60)) + ':' + pad(left % 60);
+				return left > 0;
+			};
+			if (tick()) { const iv = setInterval(() => { if (!tick() || !root.isConnected) clearInterval(iv); }, 1000); }
+		};
+		if (p.daily && !cfg.preview && today(p.id)) { showBack(today(p.id)); }
+
 		/* Fortune wheel: the server draws the gift, the browser only turns the disc to it. ---------- */
 		const wheel = root.querySelector('[data-acepu-wheel]');
-		if (wheel) {
+		if (wheel && !(p.daily && !cfg.preview && today(p.id))) {
 			const disc = root.querySelector('[data-acepu-disc]');
 			const spinBtn = root.querySelector('[data-acepu-spin]');
 			const body = root.querySelector('.acepu__body');
@@ -156,6 +194,7 @@
 			};
 			let saved = null;
 			try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+			if (saved && p.daily && saved.d !== shopDay()) saved = null; // Yesterday's spin is gone: spin again.
 			if (saved && saved.t && Date.now() - saved.t < 3 * 86400000 && !cfg.preview) {
 				disc.style.transition = 'none';
 				disc.style.transform = 'rotate(' + angleFor(saved.idx, false) + 'deg)';
@@ -170,7 +209,7 @@
 						const res = await fetch(cfg.rest + 'spin', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, cfg.nonce ? { 'X-WP-Nonce': cfg.nonce } : {}), body: JSON.stringify({ popup: p.id }) });
 						const j = await res.json();
 						if (!res.ok || !j.ok) throw new Error(j.msg || cfg.i18n.error);
-						try { localStorage.setItem(key, JSON.stringify({ idx: j.idx, label: j.label, token: j.token, t: Date.now() })); } catch (e) { /* ignore */ }
+						try { localStorage.setItem(key, JSON.stringify({ idx: j.idx, label: j.label, token: j.token, t: Date.now(), d: shopDay() })); } catch (e) { /* ignore */ }
 						const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 						disc.style.transition = calm ? 'transform .6s ease-out' : '';
 						disc.getBoundingClientRect(); // Let the browser register the start before it moves.
@@ -217,6 +256,12 @@
 					const sb = root.querySelector('[data-acepu-spin]'); if (sb) sb.hidden = true;
 					root.querySelectorAll('.acepu__title, .acepu__text, .acepu__no').forEach((n) => { if (n.classList.contains('acepu__no')) n.hidden = true; });
 					convert(p.id);
+					if (p.daily && j.next) {
+						const rec = { d: shopDay(), code: j.code, prize: j.prize || '', apply: j.apply, next: j.next };
+						if (!cfg.preview) ls.set('acepu_day_' + p.id, rec);
+						showBack(rec);
+						markLaunch();
+					}
 					const f = focusables(done)[0]; if (f) f.focus();
 				} catch (x) {
 					fail(x.message || cfg.i18n.error);
@@ -352,6 +397,24 @@
 		const todo = cfg.preview ? cfg.popups : cfg.popups.filter(eligible);
 		todo.forEach(arm);
 	});
+
+	/* The floating gift button. ----------------------------------------------- */
+	function markLaunch() {
+		const b = document.querySelector('[data-acepu-launch]');
+		if (!b) return;
+		const p = cfg.popups.find((x) => x.id === parseInt(b.dataset.acepuLaunch, 10));
+		if (!p || (!cfg.preview && !inWindow(p))) { b.hidden = true; return; }
+		const cb = document.getElementById('cookie-banner');
+		if (cb && !cb.hidden && !cfg.preview) { // Not over the cookie choice: wait for it.
+			b.hidden = true;
+			document.addEventListener('ace:consent', () => setTimeout(markLaunch, 400), { once: true });
+			return;
+		}
+		b.hidden = false;
+		b.classList.toggle('is-played', !!(p.daily && today(p.id)));
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', markLaunch); else markLaunch();
+	window.addEventListener('load', () => setTimeout(markLaunch, 600)); // The cookie banner may appear only after load.
 
 	/* A link to #acepu-ID always opens that pop-up. -------------------------- */
 	document.addEventListener('click', (e) => {

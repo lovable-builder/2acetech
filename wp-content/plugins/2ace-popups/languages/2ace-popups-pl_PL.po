@@ -1,0 +1,114 @@
+# Polish translation of the customer-facing texts of 2ACE Popups.
+msgid ""
+msgstr ""
+"Project-Id-Version: 2ace-popups 1.2.0\n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Close"
+msgstr "Zamknij"
+
+msgid "Come back tomorrow for another surprise!"
+msgstr "Wróć jutro po kolejną niespodziankę!"
+
+msgid "Congratulations on your win! Here is your gift: {prize}. Use the one-time code below."
+msgstr "Gratulacje! Twój prezent: {prize}. Użyj poniższego jednorazowego kodu."
+
+msgid "Copied!"
+msgstr "Skopiowano!"
+
+msgid "Copy"
+msgstr "Kopiuj"
+
+msgid "Fortune wheel"
+msgstr "Koło fortuny"
+
+msgid "Get my code"
+msgstr "Odbierz kod"
+
+msgid "Get my gift"
+msgstr "Odbierz prezent"
+
+msgid "Minimum order: %s zł."
+msgstr "Minimalne zamówienie: %s zł."
+
+msgid "Next surprise in"
+msgstr "Kolejna niespodzianka za"
+
+msgid "Offer ends in"
+msgstr "Oferta kończy się za"
+
+msgid "Please enter a valid e-mail address."
+msgstr "Podaj poprawny adres e-mail."
+
+msgid "Please spin the wheel first."
+msgstr "Najpierw zakręć kołem."
+
+msgid "Please tick the consent box to get the code."
+msgstr "Zaznacz zgodę, aby otrzymać kod."
+
+msgid "Privacy policy"
+msgstr "Polityka prywatności"
+
+msgid "Rules of the game"
+msgstr "Regulamin"
+
+msgid "Sending ..."
+msgstr "Wysyłanie..."
+
+msgid "Something went wrong. Please try again in a moment."
+msgstr "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+
+msgid "Spin the wheel"
+msgstr "Zakręć kołem"
+
+msgid "Spinning ..."
+msgstr "Kręcimy..."
+
+msgid "Surprise of the day"
+msgstr "Niespodzianka dnia"
+
+msgid "Thank you for signing up! Here is your one-time discount code."
+msgstr "Dziękujemy za zapis! Oto Twój jednorazowy kod rabatowy."
+
+msgid "The code is valid for %d day."
+msgid_plural "The code is valid for %d days."
+msgstr[0] "Kod jest ważny %d dzień."
+msgstr[1] "Kod jest ważny %d dni."
+msgstr[2] "Kod jest ważny %d dni."
+
+msgid "This offer is no longer available."
+msgstr "Ta oferta jest już niedostępna."
+
+msgid "Too many attempts. Please try again later."
+msgstr "Zbyt wiele prób. Spróbuj ponownie później."
+
+msgid "Use it now"
+msgstr "Użyj teraz"
+
+msgid "Use the same e-mail address when you place the order."
+msgstr "Przy zamówieniu podaj ten sam adres e-mail."
+
+msgid "Your code is ready!"
+msgstr "Twój kod jest gotowy!"
+
+msgid "Your discount code from %s"
+msgstr "Twój kod rabatowy od %s"
+
+msgid "Your e-mail address"
+msgstr "Twój adres e-mail"
+
+msgid "d"
+msgstr "d"
+
+msgid "h"
+msgstr "godz."
+
+msgid "min"
+msgstr "min"
+
+msgid "s"
+msgstr "s"

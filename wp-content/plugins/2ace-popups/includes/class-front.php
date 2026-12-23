@@ -210,6 +210,7 @@ class ACEPU_Front {
 			'hf'    => (int) $s['hour_from'],
 			'ht'    => (int) $s['hour_to'],
 			'img'   => $img ? $img : '',
+			'daily' => 'wheel' === $s['mode'] && $s['daily'] ? 1 : 0,
 		);
 	}
 
@@ -244,14 +245,22 @@ class ACEPU_Front {
 				'error'  => __( 'Something went wrong. Please try again in a moment.', '2ace-popups' ),
 				'busy'   => __( 'Sending ...', '2ace-popups' ),
 				'spinning' => __( 'Spinning ...', '2ace-popups' ),
+				'next'     => __( 'Next surprise in', '2ace-popups' ),
 			),
 		);
 		wp_add_inline_script( 'acepu-front', 'window.acePopups=' . wp_json_encode( $cfg ) . ';', 'before' );
 	}
 
 	public static function markup() {
+		$launch = null;
 		foreach ( self::chosen() as $id => $s ) {
 			echo '<template id="acepu-tpl-' . (int) $id . '">' . ACEPU_Render::html( $id, $s ) . '</template>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
+			if ( 'wheel' === $s['mode'] && $s['launcher'] && ( ! $launch || $s['priority'] > $launch[1]['priority'] ) ) {
+				$launch = array( $id, $s );
+			}
+		}
+		if ( $launch ) {
+			echo ACEPU_Render::launcher( $launch[0], $launch[1] ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 	}
 
@@ -403,11 +412,12 @@ class ACEPU_Front {
 		}
 
 		$email = strtolower( $email );
-		$code  = ACEPU_Store::lead_coupon( $id, $email );
+		$since = ( 'wheel' === $s['mode'] && $s['daily'] ) ? ACEPU_Store::today_start() : ''; // Daily surprise: one gift per day.
+		$code  = ACEPU_Store::lead_coupon( $id, $email, $since );
 		$again = '' !== $code;
 		$label = '';
 		if ( $again ) {
-			$label = ACEPU_Store::lead_prize( $id, $email ); // One gift per e-mail address: a second spin does not change it.
+			$label = ACEPU_Store::lead_prize( $id, $email, $since ); // One gift per e-mail address (per day): a second spin does not change it.
 		} else {
 			$code = ACEPU_Coupons::generate( $id, $s, $email, $prize );
 			if ( is_wp_error( $code ) ) {
@@ -421,6 +431,10 @@ class ACEPU_Front {
 		if ( $spin ) {
 			delete_transient( 'acepu_spin_' . $spin ); // One spin, one gift.
 		}
-		return new WP_REST_Response( array( 'ok' => true, 'code' => $code, 'prize' => $label, 'again' => $again, 'apply' => ACEPU_Render::apply_url( $code, '' ) ), 200 );
+		$res = array( 'ok' => true, 'code' => $code, 'prize' => $label, 'again' => $again, 'apply' => ACEPU_Render::apply_url( $code, '' ) );
+		if ( $since ) {
+			$res['next'] = ACEPU_Store::next_midnight(); // The countdown to the next surprise.
+		}
+		return new WP_REST_Response( $res, 200 );
 	}
 }

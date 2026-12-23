@@ -2268,3 +2268,45 @@ msgstr "Ta okazja już się zakończyła."
 
 msgid "See the deal"
 msgstr "Zobacz okazję"
+
+msgid "Free gift"
+msgstr "Prezent gratis"
+
+msgid "out of stock"
+msgstr "brak w magazynie"
+
+msgid "Above the order value below, a gift product is added to the cart for free, one per order, with no code. The order value counts the products after discounts, without delivery. Pick products the shop owns: the gift is packed and sent like any order line, at 0 zł."
+msgstr "Od podanej niżej wartości zamówienia do koszyka trafia za darmo produkt-prezent, jeden na zamówienie, bez kodu. Liczy się wartość produktów po rabatach, bez dostawy. Wybierz produkty należące do sklepu: prezent jest pakowany i wysyłany jak każda pozycja zamówienia, za 0 zł."
+
+msgid "Turn on"
+msgstr "Włącz"
+
+msgid "Give a free gift above the order value"
+msgstr "Dodawaj prezent gratis od podanej wartości zamówienia"
+
+msgid "From order value (zł)"
+msgstr "Od wartości zamówienia (zł)"
+
+msgid "Gift products"
+msgstr "Produkty na prezent"
+
+msgid "With several products, the cart gets one of them at random (only products in stock). Simple products only."
+msgstr "Przy kilku produktach koszyk dostaje losowo jeden z nich (tylko dostępne w magazynie). Tylko produkty proste."
+
+msgid "added to your order for free"
+msgstr "dodany do zamówienia za darmo"
+
+msgid "Free"
+msgstr "Gratis"
+
+msgid "yes"
+msgstr "tak"
+
+msgid "Free gift in your cart: %s"
+msgstr "Prezent gratis w koszyku: %s"
+
+msgid "Add products worth %s more and get a free gift!"
+msgstr "Dodaj produkty za jeszcze %s i odbierz prezent gratis!"
+
+msgid "Free gift with orders from %s"
+msgstr "Prezent gratis do zamówień od %s"

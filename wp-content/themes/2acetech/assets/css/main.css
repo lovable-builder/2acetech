@@ -1342,3 +1342,14 @@ h2[id] { scroll-margin-top: 110px; }
 .code__copy { padding: 6px 12px; font: inherit; font-weight: 800; letter-spacing: 0.06em; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius-sm); cursor: pointer; }
 .code__copy:hover { border-color: var(--accent); color: var(--accent); }
 .code__terms { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+/* Free gift ---------------------------------------------------------------- */
+.gift-note { margin: 0 0 16px; padding: 12px 16px; border: 1px dashed var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); font-weight: 600; }
+.gift-note p { margin: 0; }
+.gift-note--done { border-style: solid; color: var(--accent-dark); }
+.gift-note__bar { display: block; height: 6px; margin-top: 8px; border-radius: 999px; background: #fff; overflow: hidden; }
+.gift-note__bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width 0.3s ease; }
+.gift-note--block { max-width: var(--container, 1280px); margin-inline: auto; }
+.gift-free { font-weight: 800; color: var(--accent); }
+.gift-line { margin: -4px 0 12px; font-size: 0.9rem; font-weight: 600; color: var(--accent-dark); }
+.gift-row td { padding: 0 0 8px !important; border: 0 !important; }

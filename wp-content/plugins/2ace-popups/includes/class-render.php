@@ -49,6 +49,20 @@ class ACEPU_Render {
 	}
 
 
+	/**
+	 * The floating gift button that opens a wheel. Hidden until the script decides it may show here and now.
+	 *
+	 * @param int   $id Pop-up id.
+	 * @param array $s  Settings.
+	 * @return string
+	 */
+	public static function launcher( $id, $s ) {
+		$text  = $s['launcher_text'] ? $s['launcher_text'] : __( 'Surprise of the day', '2ace-popups' );
+		$style = sprintf( '--ac:%s;--acfg:%s;', $s['accent'], $s['accent_fg'] );
+		$icon  = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
+		return '<a class="acepu-launch" href="#acepu-' . (int) $id . '" data-acepu-launch="' . (int) $id . '" style="' . esc_attr( $style ) . '" hidden>' . $icon . '<span class="acepu-launch__t">' . esc_html( $text ) . '</span><i class="acepu-launch__dot" aria-hidden="true"></i></a>';
+	}
+
 	/** The wheel: an SVG disc with one slice per gift, and the pointer. */
 	public static function wheel( $s ) {
 		$prizes = $s['prizes'];
@@ -194,6 +208,12 @@ class ACEPU_Render {
 							<?php if ( $s['done_text'] ) : ?><p><?php echo esc_html( self::tokens( $s['done_text'], $s ) ); ?></p><?php endif; ?>
 							<div class="acepu__code"><code data-acepu-code></code><button type="button" data-acepu-copy=""><?php esc_html_e( 'Copy', '2ace-popups' ); ?></button></div>
 							<a class="acepu__btn" href="<?php echo esc_url( $to ); ?>" data-acepu-apply data-to="<?php echo esc_attr( $to ); ?>" data-cta><?php esc_html_e( 'Use it now', '2ace-popups' ); ?></a>
+							<?php if ( $wheel && $s['daily'] ) : ?>
+								<div class="acepu__back" data-acepu-back hidden>
+									<p class="acepu__back-t"><?php echo esc_html( $s['back_text'] ? $s['back_text'] : __( 'Come back tomorrow for another surprise!', '2ace-popups' ) ); ?></p>
+									<p class="acepu__back-n"><?php esc_html_e( 'Next surprise in', '2ace-popups' ); ?> <b data-acepu-next>--:--:--</b></p>
+								</div>
+							<?php endif; ?>
 						</div>
 					<?php elseif ( 'code' === $mode && $code_url && $s['cta_label'] ) : ?>
 						<a class="acepu__btn" href="<?php echo esc_url( $code_url ); ?>" data-cta><?php echo esc_html( $s['cta_label'] ); ?></a>
