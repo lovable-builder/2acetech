@@ -127,7 +127,7 @@ try {
 	$out['d5: normal wheel: once ever, no countdown'] = ! empty( $r4['again'] ) && ! isset( $r4['next'] );
 	load_textdomain( 'acepu-pl', WP_PLUGIN_DIR . '/2ace-popups/languages/2ace-popups-pl_PL.mo' );
 	$out['d6: plugin texts in Polish'] = 'Kolejna niespodzianka za' === __( 'Next surprise in', 'acepu-pl' ) && 'Użyj teraz' === __( 'Use it now', 'acepu-pl' );
-	$out['d6: version 1.3.1'] = '1.3.1' === ACEPU_VERSION;
+	$out['d6: version 1.3.2'] = '1.3.2' === ACEPU_VERSION;
 	$st_html = ACEPU_Render::html( 0, $s, array( 'static' => true ) );
 	$out['d7: editor preview cannot block Publish (no required, fields disabled)'] = ! preg_match( '/\srequired[\s>\/]/', $st_html ) && false !== strpos( $st_html, 'type="email"' ) && ! preg_match( '/<input(?![^>]*disabled)[^>]*>/', $st_html );
 	$out['d7: real pop-up keeps its required e-mail'] = false !== strpos( ACEPU_Render::html( $pid, $s ), 'required' );
