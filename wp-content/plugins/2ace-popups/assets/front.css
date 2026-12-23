@@ -225,11 +225,16 @@ html.acepu-lock { overflow: hidden; }
 	padding: 34px 26px 26px;
 	background: radial-gradient(circle at 30% 18%, color-mix(in srgb, var(--ac) 55%, #000), #0b0b0d 78%);
 }
-.acepu__wheel { position: relative; width: min(100%, 380px); aspect-ratio: 1; }
+/* The rim and shadow sit on the still frame: on the turning disc the shadow turned with it
+   (lopsided dark ring) and Safari drew the turned rim with corners. */
+.acepu__wheel {
+	position: relative; width: min(100%, 380px); aspect-ratio: 1;
+	border-radius: 50%; background: var(--bg);
+	box-shadow: 0 0 0 6px var(--bg), 0 18px 44px rgba(0, 0, 0, 0.45);
+}
 .acepu__disc {
 	display: block; width: 100%; height: 100%;
-	border-radius: 50%;
-	box-shadow: 0 0 0 6px var(--bg), 0 18px 44px rgba(0, 0, 0, 0.45);
+	backface-visibility: hidden;
 	transition: transform 5.2s cubic-bezier(0.12, 0.62, 0.1, 1);
 	will-change: transform;
 }
