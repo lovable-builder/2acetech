@@ -2321,7 +2321,7 @@ msgid "Spin the wheel and get your discount"
 msgstr "Zakręć kołem i odbierz swój rabat"
 
 msgid "Once a day · No account needed"
-msgstr "Raz dziennie · Bez zakładania konta"
+msgstr "Codziennie nowa szansa · Bez rejestracji"
 
 msgid "Today's surprise is yours. Come back tomorrow for the next one!"
 msgstr "Dzisiejsza niespodzianka jest Twoja. Wróć jutro po kolejną!"
@@ -2330,7 +2330,7 @@ msgid "Check your surprise"
 msgstr "Sprawdź niespodziankę"
 
 msgid "See your code"
-msgstr "Zobacz swój kod"
+msgstr "Pokaż mój kod"
 
 msgid "A free gift with orders from %s"
 msgstr "Prezent gratis do zamówień od %s"
@@ -2343,3 +2343,8 @@ msgstr "%s dodamy do koszyka automatycznie."
 
 msgid "Browse products"
 msgstr "Zobacz produkty"
+
+
+# Product card (demo items).
+msgid "View"
+msgstr "Zobacz"

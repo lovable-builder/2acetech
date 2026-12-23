@@ -138,23 +138,33 @@ function ace_omnibus_price_html( $html, $product ) {
 	if ( ! $product instanceof WC_Product || false !== strpos( $html, 'class="omnibus"' ) ) {
 		return $html;
 	}
-	if ( $product->is_type( 'variable' ) ) {
-		// The variation the "from" price belongs to, when it is on sale.
-		$lowest = null;
-		$min    = null;
-		foreach ( $product->get_visible_children() as $vid ) {
-			$v = wc_get_product( $vid );
-			if ( ! $v || '' === (string) $v->get_price() ) {
-				continue;
-			}
-			if ( null === $min || (float) $v->get_price() < $min ) {
-				$min    = (float) $v->get_price();
-				$lowest = ace_omnibus_lowest( $v );
-			}
-		}
-	} else {
-		$lowest = ace_omnibus_lowest( $product );
-	}
+	$lowest = ace_omnibus_display_lowest( $product );
 	return null === $lowest ? $html : $html . ' ' . ace_omnibus_html( $lowest );
+}
+
+/**
+ * The 30-day lowest price that belongs to the price shown for a product: its own, or for a
+ * product with options the one of the option the "from" price belongs to.
+ *
+ * @param WC_Product $product Product.
+ * @return float|null Null when there is no reduction to explain.
+ */
+function ace_omnibus_display_lowest( $product ) {
+	if ( ! $product->is_type( 'variable' ) ) {
+		return ace_omnibus_lowest( $product );
+	}
+	$lowest = null;
+	$min    = null;
+	foreach ( $product->get_visible_children() as $vid ) {
+		$v = wc_get_product( $vid );
+		if ( ! $v || '' === (string) $v->get_price() ) {
+			continue;
+		}
+		if ( null === $min || (float) $v->get_price() < $min ) {
+			$min    = (float) $v->get_price();
+			$lowest = ace_omnibus_lowest( $v );
+		}
+	}
+	return $lowest;
 }
 add_filter( 'woocommerce_get_price_html', 'ace_omnibus_price_html', 30, 2 );

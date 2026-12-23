@@ -20,7 +20,9 @@ get_header();
 	// The top of the page: the category carousel (one slide per main category), unless an occasion
 	// banner with dates is running (Customize > Landing page > Banner 1-3); else the always-on banner,
 	// else the scroll hero if it has been switched on again, else nothing.
-	if ( ace_category_hero_active() ) {
+	if ( ace_bento_on() && ! ace_is_demo() ) {
+		get_template_part( 'template-parts/top-bento' ); // Banner in a grid with the featured product, categories and picks.
+	} elseif ( ace_category_hero_active() ) {
 		get_template_part( 'template-parts/category-hero' );
 	} elseif ( ace_active_banner() ) {
 		get_template_part( 'template-parts/banner' );
