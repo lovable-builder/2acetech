@@ -23,7 +23,14 @@
 	/* Edge decorations: characters and objects in the side margins, only where there is room beside the content. */
 	var items = cfg.decor || [];
 	if (items.length) {
-		var CONTENT = 1240, MARGIN = 6, FULL_ROOM = 70, PEEK_W = 84, MIN_SIDE = 40;
+		var MARGIN = 6, FULL_ROOM = 70, PEEK_W = 64, MIN_SIDE = 40, SCALE = 0.55;
+		/* Width of the page content, read from the theme's container so the pictures follow the layout. */
+		var contentWidth = function () {
+			var c = document.querySelector('.site-main .container') || document.querySelector('.container');
+			if (!c) { return 1240; }
+			var cs = window.getComputedStyle(c);
+			return c.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+		};
 		var layer = document.createElement('div');
 		layer.className = 'aceseas-decor';
 		layer.setAttribute('aria-hidden', 'true');
@@ -31,7 +38,7 @@
 		var rt;
 		var build = function () {
 			var scrollbar = window.innerWidth - document.documentElement.clientWidth;
-			var side = (window.innerWidth - scrollbar - CONTENT) / 2; /* free margin on each side of the content */
+			var side = (window.innerWidth - scrollbar - contentWidth()) / 2; /* free margin on each side of the content */
 			layer.innerHTML = '';
 			layer.style.display = 'none';
 			if (side < MIN_SIDE) { return; } /* really narrow screens: nothing */
@@ -39,7 +46,7 @@
 			var room = Math.floor(side - MARGIN * 2);
 			var peek = room < FULL_ROOM; /* laptops: smaller pictures that peek in from the edge of the screen */
 			items.forEach(function (it) {
-				var w = peek ? Math.min(it.w, PEEK_W) : Math.min(it.w, room);
+				var w = peek ? Math.min(Math.round(it.w * SCALE), PEEK_W) : Math.min(Math.round(it.w * SCALE), room);
 				['left', 'right'].forEach(function (s) {
 					if (it.side !== 'both' && it.side !== s) { return; }
 					var img = new Image();
