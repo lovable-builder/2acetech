@@ -49,6 +49,9 @@
 		inner.style.setProperty('--s', s.toFixed(4));
 		stage.style.height = Math.round(inner.offsetHeight * s) + 'px';
 	};
+	// The preview's fields must never block or join WordPress's Save form.
+	const quiet = () => inner.querySelectorAll('input, select, textarea').forEach((el) => { el.required = false; el.disabled = true; });
+	quiet();
 	const refresh = () => {
 		const fd = new FormData();
 		fd.append('action', 'acepu_preview');
@@ -58,7 +61,7 @@
 		const my = ++req;
 		fetch(cfg.ajax, { method: 'POST', body: fd, credentials: 'same-origin' })
 			.then((r) => r.json())
-			.then((j) => { if (my === req && j.success) { inner.innerHTML = j.data.html; scale(); } });
+			.then((j) => { if (my === req && j.success) { inner.innerHTML = j.data.html; quiet(); scale(); } });
 	};
 	const later = () => { clearTimeout(timer); timer = setTimeout(refresh, 350); applyShow(); };
 	root.addEventListener('input', later);

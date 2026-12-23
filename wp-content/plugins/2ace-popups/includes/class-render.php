@@ -229,6 +229,13 @@ class ACEPU_Render {
 			</div>
 		</div>
 		<?php
-		return (string) ob_get_clean();
+		$out = (string) ob_get_clean();
+		if ( $static ) {
+			// Its fields sit inside WordPress's Save form: a required, empty e-mail box would stop
+			// Publish/Update ("please fill in this field"), and its values would be sent with the post.
+			$out = preg_replace( '/\srequired(?=[\s>\/])/', '', $out );
+			$out = preg_replace( '/<(input|select|textarea)\b(?![^>]*\bdisabled\b)/', '<$1 disabled form="acepu-none"', $out );
+		}
+		return $out;
 	}
 }

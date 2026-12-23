@@ -80,6 +80,20 @@ try {
 	$out['g10: block cart line flagged as gift, quantity not editable'] = 1 === count( $giftline ) && false === array_values( $giftline )[0]['quantity_limits']['editable'];
 	$cart->empty_cart();
 
+	/* A product option (variation) as the gift. */
+	$attr = new WC_Product_Attribute(); $attr->set_name( 'Kolor' ); $attr->set_options( array( 'Biały', 'Czarny' ) ); $attr->set_visible( true ); $attr->set_variation( true );
+	$var = new WC_Product_Variable(); $var->set_name( 'Lampka z wariantami' ); $var->set_status( 'publish' ); $var->set_attributes( array( $attr ) ); $vpid = $var->save();
+	$v1 = new WC_Product_Variation(); $v1->set_parent_id( $vpid ); $v1->set_attributes( array( 'kolor' => 'Biały' ) ); $v1->set_regular_price( '25' ); $v1->set_status( 'publish' ); $vid = $v1->save();
+	$vany = new WC_Product_Variation(); $vany->set_parent_id( $vpid ); $vany->set_attributes( array( 'kolor' => '' ) ); $vany->set_regular_price( '25' ); $vany->set_status( 'publish' ); $vany_id = $vany->save();
+	WC_Product_Variable::sync( $vpid );
+	$fopts = array_column( ace_gift_fields( array(), 'ace_gift' ), 'options', 'id' )['ace_gift_products'];
+	$out['g11: options list offers product options (variations)'] = isset( $fopts[ $vid ] ) && ! isset( $fopts[ $vany_id ] ) && ! isset( $fopts[ $vpid ] );
+	update_option( 'ace_gift_products', array( $vid ) ); WC()->session->set( 'ace_gift_pick', 0 ); WC()->session->set( 'ace_gift_declined', false );
+	$cart->add_to_cart( $big, 1 ); $cart->add_to_cart( $small, 1 ); $cart->calculate_totals();
+	$vk = ace_gift_key( $cart );
+	$out['g11: variation added as the gift, at 0, with its colour'] = $vk && $vid === $cart->get_cart()[ $vk ]['variation_id'] && 0.0 === (float) $cart->get_cart()[ $vk ]['line_total'] && 'Biały' === ( $cart->get_cart()[ $vk ]['variation']['attribute_kolor'] ?? '' );
+	$cart->empty_cart(); update_option( 'ace_gift_products', array( $gift ) );
+
 	/* ================= Daily surprise wheel ================= */
 	wp_set_current_user( 0 );
 	$pre = acepu_presets()['daily']['set'];
@@ -113,7 +127,10 @@ try {
 	$out['d5: normal wheel: once ever, no countdown'] = ! empty( $r4['again'] ) && ! isset( $r4['next'] );
 	load_textdomain( 'acepu-pl', WP_PLUGIN_DIR . '/2ace-popups/languages/2ace-popups-pl_PL.mo' );
 	$out['d6: plugin texts in Polish'] = 'Kolejna niespodzianka za' === __( 'Next surprise in', 'acepu-pl' ) && 'Użyj teraz' === __( 'Use it now', 'acepu-pl' );
-	$out['d6: version 1.3.0'] = '1.3.0' === ACEPU_VERSION;
+	$out['d6: version 1.3.1'] = '1.3.1' === ACEPU_VERSION;
+	$st_html = ACEPU_Render::html( 0, $s, array( 'static' => true ) );
+	$out['d7: editor preview cannot block Publish (no required, fields disabled)'] = ! preg_match( '/\srequired[\s>\/]/', $st_html ) && false !== strpos( $st_html, 'type="email"' ) && ! preg_match( '/<input(?![^>]*disabled)[^>]*>/', $st_html );
+	$out['d7: real pop-up keeps its required e-mail'] = false !== strpos( ACEPU_Render::html( $pid, $s ), 'required' );
 
 	/* ================= Home page tiles ================= */
 	$pt = new ReflectionMethod( 'ACEPU_Front', 'page_type' ); $pt->setAccessible( true );
