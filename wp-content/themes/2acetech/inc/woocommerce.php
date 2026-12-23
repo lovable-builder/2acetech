@@ -105,7 +105,7 @@ function ace_loop_sole_variation_args( $args, $product ) {
 		$args['attributes']['data-variation_id'] = $variation_id;
 		unset( $args['attributes']['aria-describedby'] ); // "multiple variants" does not apply.
 		// phpcs:ignore WordPress.WP.I18n.TextDomainMismatch, WordPress.WP.I18n.MissingTranslatorsComment
-		$args['attributes']['aria-label'] = sprintf( __( 'Add to cart: “%s”', 'woocommerce' ), wp_strip_all_tags( $product->get_name() ) );
+		$args['attributes']['aria-label'] = sprintf( 'Dodaj do koszyka: „%s”', wp_strip_all_tags( $product->get_name() ) );
 	}
 	return $args;
 }
