@@ -2290,8 +2290,8 @@ msgstr "Od wartości zamówienia (zł)"
 msgid "Gift products"
 msgstr "Produkty na prezent"
 
-msgid "With several products, the cart gets one of them at random (only products in stock). Simple products only."
-msgstr "Przy kilku produktach koszyk dostaje losowo jeden z nich (tylko dostępne w magazynie). Tylko produkty proste."
+msgid "With several products, the cart gets one of them at random (only products in stock). For a product with options, pick the exact option (e.g. colour)."
+msgstr "Przy kilku produktach koszyk dostaje losowo jeden z nich (tylko dostępne w magazynie). Przy produkcie z wariantami wybierz konkretny wariant (np. kolor)."
 
 msgid "added to your order for free"
 msgstr "dodany do zamówienia za darmo"

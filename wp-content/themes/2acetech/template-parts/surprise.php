@@ -16,7 +16,7 @@ if ( function_exists( 'ace_gift_settings' ) ) {
 	if ( $set['on'] && ace_gift_pool_ready() ) {
 		foreach ( $set['products'] as $gid ) {
 			$p = wc_get_product( $gid );
-			if ( $p && $p->is_type( 'simple' ) && 'publish' === $p->get_status() && $p->is_in_stock() ) {
+			if ( ace_gift_can_give( $p ) ) {
 				$gift = array( 'product' => $p, 'min' => $set['min'], 'count' => count( $set['products'] ) );
 				break;
 			}

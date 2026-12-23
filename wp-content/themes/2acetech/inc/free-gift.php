@@ -48,8 +48,15 @@ function ace_gift_fields( $settings, $section ) {
 		return $settings;
 	}
 	$opts = array();
-	foreach ( wc_get_products( array( 'limit' => 300, 'status' => 'publish', 'type' => array( 'simple' ), 'orderby' => 'title', 'order' => 'ASC' ) ) as $p ) {
-		$opts[ $p->get_id() ] = $p->get_name() . ( $p->is_in_stock() ? '' : ' (' . __( 'out of stock', '2acetech' ) . ')' );
+	// Simple products and every option of products with options (e.g. "Lamp - white").
+	foreach ( wc_get_products( array( 'limit' => -1, 'status' => 'publish', 'type' => array( 'simple', 'variable' ), 'orderby' => 'title', 'order' => 'ASC' ) ) as $p ) {
+		$list = $p->is_type( 'variable' ) ? array_filter( array_map( 'wc_get_product', $p->get_children() ) ) : array( $p );
+		foreach ( $list as $item ) {
+			if ( $item->is_type( 'variation' ) && in_array( '', $item->get_variation_attributes(), true ) ) {
+				continue; // Option set to "any": no single item to pack.
+			}
+			$opts[ $item->get_id() ] = wp_strip_all_tags( $item->get_name() ) . ( $item->is_in_stock() ? '' : ' (' . __( 'out of stock', '2acetech' ) . ')' );
+		}
 	}
 	return array(
 		array(
@@ -74,7 +81,7 @@ function ace_gift_fields( $settings, $section ) {
 		),
 		array(
 			'title'   => __( 'Gift products', '2acetech' ),
-			'desc'    => __( 'With several products, the cart gets one of them at random (only products in stock). Simple products only.', '2acetech' ),
+			'desc'    => __( 'With several products, the cart gets one of them at random (only products in stock). For a product with options, pick the exact option (e.g. colour).', '2acetech' ),
 			'id'      => 'ace_gift_products',
 			'type'    => 'multiselect',
 			'class'   => 'wc-enhanced-select',
@@ -121,6 +128,26 @@ function ace_gift_value( $cart ) {
 }
 
 /**
+ * Whether a product can be the gift: a simple product or one option (variation) of a product with
+ * options, published, in stock, with every option chosen (a variation set to "any" cannot be packed).
+ *
+ * @param WC_Product|false $p   Product.
+ * @param bool             $buy Also require it to be purchasable (for the cart).
+ * @return bool
+ */
+function ace_gift_can_give( $p, $buy = false ) {
+	if ( ! $p || ! $p->is_type( array( 'simple', 'variation' ) ) || 'publish' !== get_post_status( $p->get_id() ) || ! $p->is_in_stock() ) {
+		return false;
+	}
+	if ( $p->is_type( 'variation' ) ) {
+		if ( 'publish' !== get_post_status( $p->get_parent_id() ) || in_array( '', $p->get_variation_attributes(), true ) ) {
+			return false;
+		}
+	}
+	return ! $buy || $p->is_purchasable();
+}
+
+/**
  * The gift product for this cart: the one already picked, else a random in-stock one from the list.
  *
  * @return int Product id or 0.
@@ -128,8 +155,7 @@ function ace_gift_value( $cart ) {
 function ace_gift_pick() {
 	$set  = ace_gift_settings();
 	$ok   = static function ( $id ) {
-		$p = wc_get_product( $id );
-		return $p && $p->is_type( 'simple' ) && 'publish' === $p->get_status() && $p->is_in_stock() && $p->is_purchasable();
+		return ace_gift_can_give( wc_get_product( $id ), true );
 	};
 	$kept = WC()->session ? (int) WC()->session->get( 'ace_gift_pick' ) : 0;
 	if ( $kept && in_array( $kept, $set['products'], true ) && $ok( $kept ) ) {
@@ -180,7 +206,12 @@ function ace_gift_sync( $cart ) {
 	if ( $want && ! $key ) {
 		$pid = ace_gift_pick();
 		if ( $pid ) {
-			$cart->add_to_cart( $pid, 1, 0, array(), array( 'ace_gift' => 1 ) );
+			$gp = wc_get_product( $pid );
+			if ( $gp && $gp->is_type( 'variation' ) ) {
+				$cart->add_to_cart( $gp->get_parent_id(), 1, $pid, $gp->get_variation_attributes(), array( 'ace_gift' => 1 ) );
+			} else {
+				$cart->add_to_cart( $pid, 1, 0, array(), array( 'ace_gift' => 1 ) );
+			}
 			$cart->calculate_totals();
 		}
 	} elseif ( ! $want && $key ) {
@@ -404,8 +435,7 @@ function ace_gift_pool_ready() {
 	if ( false === $ready ) {
 		$ready = 'no';
 		foreach ( ace_gift_settings()['products'] as $id ) {
-			$p = wc_get_product( $id );
-			if ( $p && $p->is_type( 'simple' ) && 'publish' === $p->get_status() && $p->is_in_stock() ) {
+			if ( ace_gift_can_give( wc_get_product( $id ) ) ) {
 				$ready = 'yes';
 				break;
 			}
@@ -416,3 +446,4 @@ function ace_gift_pool_ready() {
 }
 add_action( 'update_option_ace_gift_products', static function () { delete_transient( 'ace_gift_ready' ); } );
 add_action( 'woocommerce_product_set_stock_status', static function () { delete_transient( 'ace_gift_ready' ); } );
+add_action( 'woocommerce_variation_set_stock_status', static function () { delete_transient( 'ace_gift_ready' ); } );
