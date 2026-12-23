@@ -777,6 +777,9 @@ function ace_product_card( $item ) {
 		'sale' => empty( $saving ) ? __( 'Sale', '2acetech' ) : $saving,
 		'out'  => __( 'Sold out', '2acetech' ),
 	);
+	if ( ! $is_demo ) {
+		$badges = array_values( array_diff( $badges, array( 'sale' ) ) ); // The saving shows as the pill under the name.
+	}
 	?>
 	<article class="pcard <?php echo esc_attr( $sku_cls ); ?>">
 		<?php if ( $badges ) : ?>
@@ -787,31 +790,33 @@ function ace_product_card( $item ) {
 			</div>
 		<?php endif; ?>
 
-		<a class="pcard__media" href="<?php echo esc_url( $url ); ?>" tabindex="-1" aria-hidden="true">
-			<?php echo $media; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-		</a>
+		<div class="pcard__top">
+			<a class="pcard__media" href="<?php echo esc_url( $url ); ?>" tabindex="-1" aria-hidden="true">
+				<?php echo $media; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			</a>
+			<span class="pcard__cta">
+				<?php
+				if ( $is_demo ) {
+					printf( '<a class="button" href="%1$s">%2$s</a>', esc_url( $url ), esc_html__( 'View', '2acetech' ) );
+				} else {
+					$GLOBALS['product'] = $item; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+					woocommerce_template_loop_add_to_cart();
+				}
+				?>
+			</span>
+		</div>
 
 		<div class="pcard__body">
 			<h3 class="pcard__title"><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $title ); ?></a></h3>
-			<?php echo ace_stars( $rating ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-			<div class="pcard__foot">
+			<?php if ( $is_demo ) : ?>
+				<?php echo ace_stars( $rating ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				<span class="pcard__price"><?php echo wp_kses_post( $price ); ?></span>
-				<span class="pcard__cta">
-					<?php
-					if ( $is_demo ) {
-						printf(
-							'<a class="button" href="%1$s" aria-label="%2$s"></a>',
-							esc_url( $url ),
-							/* translators: %s: product name. */
-							esc_attr( sprintf( __( 'View %s', '2acetech' ), $title ) )
-						);
-					} else {
-						$GLOBALS['product'] = $item; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
-						woocommerce_template_loop_add_to_cart();
-					}
-					?>
-				</span>
-			</div>
+			<?php else : ?>
+				<?php echo ace_card_rating( $item ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<?php echo ace_deal_pill( $item ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<span class="pcard__price"><?php echo ace_big_price( $item ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+				<?php echo ace_card_omnibus( $item ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php endif; ?>
 		</div>
 	</article>
 	<?php

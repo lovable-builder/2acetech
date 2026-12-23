@@ -24,6 +24,13 @@ if ( function_exists( 'ace_gift_settings' ) ) {
 	}
 }
 
+// The top grid's ticket strip already shows one of them: don't repeat it here.
+$shown = isset( $GLOBALS['ace_ticket'] ) ? $GLOBALS['ace_ticket'] : '';
+if ( 'daily' === $shown ) {
+	$wheel = null;
+} elseif ( 'gift' === $shown ) {
+	$gift = null;
+}
 if ( ! $wheel && ! $gift ) {
 	return;
 }

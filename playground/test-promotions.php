@@ -20,9 +20,9 @@ try {
 	$f = $mk( 'Lampka', '200', '150', array( array( time() - 60 * DAY_IN_SECONDS, 150.0 ), array( time() - 5 * DAY_IN_SECONDS, 200.0 ) ) );
 	$out['1: no saving when price is not below the 30-day lowest'] = null === ace_saving( wc_get_product( $f ) );
 	ob_start(); ace_product_card( wc_get_product( $f ) ); $card = ob_get_clean();
-	$out['1: no sale badge on a fake discount'] = false === strpos( $card, 'badge--sale' );
+	$out['1: no sale badge on a fake discount'] = false === strpos( $card, 'badge--sale' ) && false === strpos( $card, 'dealpill' );
 	ob_start(); ace_product_card( wc_get_product( $a ) ); $card = ob_get_clean();
-	$out['1: real discount card shows the amount'] = false !== strpos( $card, 'badge--sale' ) && false !== strpos( $card, '50' );
+	$out['1: real discount card shows the amount'] = false !== strpos( $card, 'class="dealpill"' ) && false !== strpos( $card, '50' );
 	$n = $mk( 'Zwykły', '99' );
 	$out['1: no saving when not on sale'] = null === ace_saving( wc_get_product( $n ) );
 	ob_start(); $GLOBALS['product'] = wc_get_product( $a ); ace_single_saving(); $line = ob_get_clean();

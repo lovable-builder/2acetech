@@ -58,6 +58,7 @@ require_once ACE_DIR . '/inc/faq.php';
 require_once ACE_DIR . '/inc/omnibus.php';
 require_once ACE_DIR . '/inc/promotions.php';
 require_once ACE_DIR . '/inc/free-gift.php';
+require_once ACE_DIR . '/inc/home-bento.php';
 require_once ACE_DIR . '/inc/deal.php';
 
 /**

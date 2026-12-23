@@ -356,3 +356,18 @@ function ace_checkout_script() {
 	wp_add_inline_script( 'ace-checkout', 'window.aceCheckout = ' . wp_json_encode( array( 'placeOrder' => ace_place_order_label() ) ) . ';', 'before' );
 }
 add_action( 'wp_enqueue_scripts', 'ace_checkout_script', 40 );
+
+/**
+ * Polish label for screen readers on the shop "add to cart" buttons (WooCommerce's own is English).
+ *
+ * @param array      $args    Button arguments.
+ * @param WC_Product $product Product.
+ * @return array
+ */
+function ace_loop_cart_label( $args, $product ) {
+	if ( $product instanceof WC_Product && $product->is_purchasable() && $product->is_in_stock() && $product->is_type( 'simple' ) ) {
+		$args['attributes']['aria-label'] = sprintf( 'Dodaj do koszyka: „%s”', wp_strip_all_tags( $product->get_name() ) );
+	}
+	return $args;
+}
+add_filter( 'woocommerce_loop_add_to_cart_args', 'ace_loop_cart_label', 10, 2 );
