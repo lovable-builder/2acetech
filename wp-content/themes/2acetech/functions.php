@@ -56,6 +56,7 @@ require_once ACE_DIR . '/inc/product.php';
 require_once ACE_DIR . '/inc/product-details.php';
 require_once ACE_DIR . '/inc/faq.php';
 require_once ACE_DIR . '/inc/omnibus.php';
+require_once ACE_DIR . '/inc/promotions.php';
 require_once ACE_DIR . '/inc/deal.php';
 
 /**

@@ -357,6 +357,7 @@ function ace_render_home_section( $key ) {
 			get_template_part( 'template-parts/promos' );
 			break;
 		case 'deal':
+			get_template_part( 'template-parts/daily' ); // Prints nothing without a real daily deal.
 			get_template_part( 'template-parts/deal' );
 			break;
 		case 'brands':
