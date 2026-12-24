@@ -34,6 +34,27 @@ if ( 'daily' === $shown ) {
 if ( ! $wheel && ! $gift ) {
 	return;
 }
+// Occasion tag from the 2ace-seasons plugin (Christmas, Valentine's Day...): shown on both coupons while a season is on.
+$occasion = '';
+if ( class_exists( 'ACEASEAS_Front' ) ) {
+	$season = ACEASEAS_Front::current();
+	$labels = array(
+		'christmas'    => 'Święta',
+		'newyear'      => 'Nowy Rok',
+		'valentine'    => 'Walentynki',
+		'easter'       => 'Wielkanoc',
+		'halloween'    => 'Halloween',
+		'blackfriday'  => 'Black Friday',
+		'cybermonday'  => 'Cyber Monday',
+		'independence' => '11 listopada',
+		'constitution' => '3 maja',
+		'mothers'      => 'Dzień Matki',
+		'fathers'      => 'Dzień Ojca',
+	);
+	if ( $season && isset( $labels[ $season['id'] ] ) ) {
+		$occasion = '<span class="surprise__occasion" aria-hidden="true">' . esc_html( $labels[ $season['id'] ] ) . '</span>';
+	}
+}
 $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
 ?>
 <section class="section section--tight" data-reveal aria-label="<?php esc_attr_e( 'Daily surprise and free gift', '2acetech' ); ?>">
@@ -41,7 +62,7 @@ $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 		<div class="surprise<?php echo ( $wheel && $gift ) ? ' surprise--two' : ''; ?>">
 			<?php if ( $wheel ) : ?>
 				<div class="surprise__tile surprise__tile--daily" data-acepu-tile="<?php echo (int) $wheel[0]; ?>">
-					<span class="surprise__spark" aria-hidden="true"></span><span class="surprise__perf" aria-hidden="true"></span>
+					<span class="surprise__spark" aria-hidden="true"></span><span class="surprise__perf" aria-hidden="true"></span><?php echo $occasion; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					<span class="surprise__icon"><?php echo $gift_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 					<div class="surprise__body">
 						<p class="surprise__kicker"><?php esc_html_e( 'Surprise of the day', '2acetech' ); ?></p>
@@ -72,7 +93,7 @@ $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 						<p class="surprise__meta">Co to będzie? Zobaczysz w koszyku – dodamy go automatycznie.</p>
 						<a class="btn btn--dark surprise__cta" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>"><span class="surprise__long">Zobacz produkty</span><span class="surprise__short" aria-hidden="true">Odkryj</span></a>
 					</div>
-					<span class="surprise__spark" aria-hidden="true"></span><span class="surprise__perf" aria-hidden="true"></span>
+					<span class="surprise__spark" aria-hidden="true"></span><span class="surprise__perf" aria-hidden="true"></span><?php echo $occasion; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					<span class="surprise__deco" aria-hidden="true"><?php echo $gift_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 				</div>
 			<?php endif; ?>
