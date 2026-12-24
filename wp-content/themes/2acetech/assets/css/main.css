@@ -2192,3 +2192,28 @@ body:has(.aceseas-bar) .topbar { display: none; }
 	.chero .chero__photo--3 { left: 8%; top: 0; }
 	.chero .chero__ui { bottom: 14px; }
 }
+
+/* Phones (owner, 2026-12-24): promises and gift tiles take little height so products show sooner.
+   Promises: a 2 x 2 grid of small items. Tiles: one slim row each, icon + title + round arrow button. */
+@media (max-width: 760px) {
+	.trust .trust__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding-block: 6px; }
+	.trust .trust__item { gap: 8px; padding: 6px 0 !important; border: 0 !important; }
+	.trust .trust__icon { width: 30px; height: 30px; border-radius: 8px; }
+	.trust .trust__icon svg { width: 18px; height: 18px; }
+	.trust .trust__item strong { font-size: 0.76rem; line-height: 1.2; }
+
+	.surprise:has(.surprise__tile) { gap: 10px; }
+	.section--tight:has(> .container > .surprise) { padding-block: 12px; }
+	.surprise .surprise__tile { gap: 12px; padding: 10px 12px; border-radius: 16px; }
+	.surprise .surprise__icon, .surprise .surprise__media { width: 48px; height: 48px; border-radius: 12px; }
+	.surprise .surprise__icon svg { width: 26px; height: 26px; }
+	.surprise .surprise__secret { font-size: 1.5rem; }
+	.surprise .surprise__deco { display: none; }
+	.surprise .surprise__body { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+	.surprise .surprise__kicker { grid-column: 1; margin: 0 0 2px; font-size: 0.66rem; }
+	.surprise .surprise__title { grid-column: 1; margin: 0; font-size: 0.92rem; line-height: 1.25; }
+	.surprise .surprise__meta { display: none !important; }
+	.surprise .surprise__cta { grid-column: 2; grid-row: 1 / span 2; position: relative; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; }
+	.surprise .surprise__cta > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	.surprise .surprise__cta::after { content: "→"; font-size: 1.1rem; line-height: 1; }
+}
