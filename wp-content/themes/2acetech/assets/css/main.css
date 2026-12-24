@@ -2194,7 +2194,7 @@ body:has(.aceseas-bar) .topbar { display: none; }
 }
 
 /* Short labels: shown only on phones (desktop keeps the full wording). */
-.trust__short, .surprise__short { display: none; }
+.trust__short, .surprise__short, .trust .trust__item strong.trust__short { display: none; }
 
 /* Phones (owner, 2026-12-24): promises in one row with short wording; the two surprise tiles are
    squares side by side with one short button, and the whole square is clickable. */
