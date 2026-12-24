@@ -2040,3 +2040,74 @@ body:has(.aceseas-bar) .topbar { display: none; }
 	.footer__top { padding-block: 24px; }
 }
 @media (max-width: 400px) { .footer__nl-form button { padding: 0 14px; } }
+
+/* ==========================================================================
+   Liquid glass (owner request 2026-12-24): one light, frosted material, used only where
+   something sits behind it to blur (photos, soft colour light, the page under the header).
+   ========================================================================== */
+:root {
+	--glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.44));
+	--glass-blur: blur(20px) saturate(180%);
+	--glass-edge: rgba(255, 255, 255, 0.75);
+	--glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.3), 0 8px 24px rgba(11, 11, 13, 0.08);
+	--glass-dark: linear-gradient(135deg, rgba(30, 30, 38, 0.55), rgba(11, 11, 13, 0.3));
+	--glass-light: radial-gradient(55% 45% at 22% 24%, rgba(245, 5, 5, 0.1), transparent 70%), radial-gradient(60% 55% at 82% 78%, rgba(60, 110, 230, 0.1), transparent 70%), var(--mist);
+}
+
+/* Header: frosted glass over the page while scrolling. */
+.site-header { background: rgba(255, 255, 255, 0.7); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-bottom-color: rgba(231, 231, 234, 0.7); }
+
+/* Category tiles: the whole product photo (no cropping) on soft colour light, the label on a
+   glass panel floating over the bottom of the tile. */
+.front .promo { position: relative; overflow: hidden; isolation: isolate; }
+.front .promo__photo, .front .promo__art { aspect-ratio: 5 / 4; background: var(--glass-light); }
+.front .promo--dark .promo__photo, .front .promo--dark .promo__art { background: radial-gradient(55% 45% at 25% 25%, rgba(245, 5, 5, 0.22), transparent 70%), #17171b; }
+.front .promo__photo img { box-sizing: border-box; width: 100%; height: 100%; padding: 6% 14% 30%; object-fit: contain; mix-blend-mode: multiply; }
+/* Drawn pictures sit above the glass label too. */
+.front .promo__art { box-sizing: border-box; padding: 6% 0 26%; }
+.front .promo__art img, .front .promo__art svg { max-height: 100%; }
+@media (max-width: 520px) { .front .promo__art { padding-bottom: 32%; } }
+/* Product photos have a white or grey background of their own: keep photo tiles light so it blends away. */
+.front .promo--photo.promo--dark { background: #fff; }
+.front .promo--photo.promo--dark .promo__photo { background: var(--glass-light); }
+.front .promo--photo.promo--dark .promo__copy { background: var(--glass-bg); border-color: var(--glass-edge); box-shadow: var(--glass-shadow); }
+.front .promo--photo.promo--dark .promo__title { color: var(--ink); }
+.front .promo--photo.promo--dark .promo__kicker { color: var(--muted); }
+.front .promo__copy {
+	position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 1;
+	padding: 12px 16px; border-radius: 12px;
+	background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+}
+.front .promo--dark .promo__copy { background: var(--glass-dark); border-color: rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.front .promo--dark .promo__title, .front .promo--dark .promo__kicker { color: #fff; }
+.front .promo:hover .promo__copy { border-color: #fff; }
+@media (max-width: 960px) { .front .promo__copy { left: 8px; right: 8px; bottom: 8px; padding: 8px 10px; } }
+@media (max-width: 520px) {
+	.front .promo__photo img { padding: 8% 10% 30%; }
+	.front .promo__copy { left: 6px; right: 6px; bottom: 6px; padding: 6px; border-radius: 8px; }
+}
+
+/* Tall feature card: soft colour light instead of a flat grey. */
+.tallcard.tallcard--calm { background: var(--glass-light); }
+.tallcard--calm .tallcard__img img { mix-blend-mode: multiply; }
+
+/* Banner band with a photo: the text sits on dark glass. */
+.bento-band--photo .bento-band__copy { padding: 20px; border-radius: 12px; background: var(--glass-dark); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+
+/* Footer: the newsletter card is glass over soft colour light. */
+.footer__side { position: relative; isolation: isolate; }
+.footer__side::before { content: ""; position: absolute; inset: -24px -12px auto; height: 220px; z-index: -1; background: radial-gradient(40% 55% at 18% 40%, rgba(245, 5, 5, 0.16), transparent 70%), radial-gradient(45% 60% at 85% 60%, rgba(60, 110, 230, 0.16), transparent 70%); filter: blur(8px); pointer-events: none; }
+.footer__nl { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-color: var(--glass-edge); box-shadow: var(--glass-shadow); }
+
+/* Back-to-top: dark glass. */
+.to-top { color: #fff; background: rgba(11, 11, 13, 0.55); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid rgba(255, 255, 255, 0.25); }
+.to-top:hover { background: var(--accent); }
+
+/* Without blur support the glass turns solid, so text stays readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.site-header { background: rgba(255, 255, 255, 0.97); }
+	.front .promo__copy, .footer__nl { background: rgba(255, 255, 255, 0.94); }
+	.front .promo--dark .promo__copy, .bento-band--photo .bento-band__copy { background: rgba(20, 20, 26, 0.85); }
+	.to-top { background: var(--ink); }
+}
