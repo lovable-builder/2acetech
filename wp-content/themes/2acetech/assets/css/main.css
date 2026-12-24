@@ -1770,7 +1770,8 @@ html.gift-pop-on { overflow: hidden; }
    no glows, no endless animation. Later rules win, so this block sits last.
    ========================================================================== */
 :root {
-	--container: 1320px;
+	--container: 1600px; /* Wide like the big Polish shops (owner, 2026-12-24): small side margins. */
+	--gutter: clamp(12px, 1.6vw, 24px);
 	--r-sm: 8px;
 	--r-md: 16px;
 	--section-y: 64px;
@@ -1867,3 +1868,117 @@ html.gift-pop-on { overflow: hidden; }
 
 /* During a season the seasonal bar replaces the black top bar: one bar above the header. */
 body:has(.aceseas-bar) .topbar { display: none; }
+
+/* ==========================================================================
+   Bento "Polecane produkty" (design audit 2026-12-24, section 7): a tall feature card, product
+   cards beside it, and a wide band (banner + 3 products of one category) under the cards.
+   Desktop 6 tracks, laptop 4, phone 2. The template always prints up to 6 grid cards and
+   3 band products; the hide rules below keep 9 products on screen without repeats.
+   ========================================================================== */
+.bento-show { display: grid; grid-template-columns: 1.5fr repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.bento-show > .tallcard { grid-column: 1; grid-row: 1 / span 2; }
+.bento-show > .pcard { min-width: 0; }
+.bento-show > .pcard:nth-of-type(n+6) { display: none; }
+.bento-show > .bento-band { grid-column: 2 / -1; grid-row: 2; }
+.bento-show--notall { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.bento-show--notall > .pcard:nth-of-type(6) { display: flex; }
+.bento-show--notall > .bento-band { grid-column: 1 / -1; }
+.bento-show--noband > .tallcard { grid-row: 1; }
+
+/* Tall card: flat mist, text on top, picture, price and one button. */
+.tallcard.tallcard--calm { align-items: stretch; justify-content: space-between; gap: 16px; padding: 32px 24px 24px; text-align: left; background: var(--mist); border-radius: var(--r-md); box-shadow: none; transform: none; }
+.tallcard--calm:hover { box-shadow: none; transform: none; }
+.tallcard--calm .tallcard__copy { display: flex; flex-direction: column; gap: 8px; }
+.tallcard--calm .tallcard__kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); }
+.tallcard--calm .tallcard__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 1.75rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+.tallcard--calm .tallcard__text { font-size: 1rem; color: var(--muted); }
+.tallcard--calm .tallcard__img { flex: 1; min-height: 0; margin: 0; }
+.tallcard--calm .tallcard__img img { max-height: 300px; }
+.tallcard--calm:hover .tallcard__img img { transform: scale(1.03); }
+.tallcard--calm .tallcard__foot { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.tallcard--calm .tallcard__price { display: flex; flex-direction: column; gap: 4px; }
+.tallcard--calm .tallcard__price .bigprice__int, .tallcard--calm .tallcard__price .bigprice__tail { font-size: 1.25rem; }
+.tallcard--calm .tallcard__cta { align-self: stretch; justify-content: center; min-height: 48px; margin: 0; padding: 0 24px; font-size: 1rem; font-weight: 600; }
+.tallcard--calm:hover .tallcard__cta { background: var(--accent); }
+
+/* Band: one white panel; banner on the left, products divided by thin lines. */
+.bento-band { display: grid; grid-template-columns: subgrid; min-height: 320px; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); }
+@supports not (grid-template-columns: subgrid) {
+	.bento-band { grid-template-columns: 2fr 1fr 1fr 1fr; column-gap: 16px; }
+	.bento-show--notall .bento-band { grid-template-columns: 3fr 1fr 1fr 1fr; }
+}
+.bento-band__banner { position: relative; isolation: isolate; display: flex; align-items: flex-end; grid-column: span 2; min-height: 100%; padding: 32px; color: #fff; text-decoration: none; background: #111114; }
+.bento-show--notall .bento-band__banner { grid-column: span 3; }
+.bento-band--n2 .bento-band__banner { grid-column: span 3; }
+.bento-band--n1 .bento-band__banner { grid-column: span 4; }
+.bento-show--notall .bento-band--n2 .bento-band__banner { grid-column: span 4; }
+.bento-show--notall .bento-band--n1 .bento-band__banner { grid-column: span 5; }
+.bento-band__photo { position: absolute; inset: 0; z-index: -2; }
+.bento-band__photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
+.bento-band--photo .bento-band__banner::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11, 11, 13, 0.72) 0%, rgba(11, 11, 13, 0.2) 70%); }
+.bento-band__banner:hover .bento-band__photo img { transform: scale(1.03); }
+.bento-band__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 30ch; }
+.bento-band__logo img { width: auto; max-height: 28px; }
+.bento-band__kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.8); }
+.bento-band__title { font-size: 1.75rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; color: #fff; }
+.bento-band__cta { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 20px; font-size: 1rem; font-weight: 600; color: var(--ink); background: #fff; border-radius: 999px; transition: background 0.2s, color 0.2s; }
+.bento-band__banner:hover .bento-band__cta { color: #fff; background: var(--accent); }
+.bento-band__item { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 24px 16px; color: var(--ink); text-decoration: none; }
+.bento-band__item + .bento-band__item::before { content: ""; position: absolute; top: 24px; bottom: 24px; left: -8px; width: 1px; background: var(--line); }
+.bento-band__img { display: grid; place-items: center; height: 140px; margin-bottom: 6px; }
+.bento-band__img img { max-width: 100%; max-height: 140px; object-fit: contain; transition: transform 0.6s var(--ease); }
+.bento-band__item:hover .bento-band__img img { transform: scale(1.03); }
+.bento-band__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.875rem; font-weight: 500; line-height: 1.35; }
+.bento-band__item:hover .bento-band__name { text-decoration: underline; text-underline-offset: 3px; }
+.bento-band__price .bigprice__int, .bento-band__price .bigprice__tail { font-size: 1.25rem; }
+.bento-band__item .omnibus { margin-top: 0; font-size: 0.75rem; }
+.bento-band__item:focus-visible, .bento-band__banner:focus-visible, .tallcard--calm:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Laptop: 4 tracks, 6 cards in two rows of 3, the band across the whole width (2 products). */
+@media (max-width: 1199px) {
+	.bento-show { grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); }
+	.bento-show--notall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.bento-show > .pcard:nth-of-type(6) { display: flex; }
+	.bento-show[data-grid-n="5"] > .pcard:nth-of-type(5) { display: none; }
+	.bento-show > .bento-band { grid-column: 1 / -1; grid-row: 3; }
+	.bento-show--noband > .tallcard { grid-row: 1 / span 2; }
+	.bento-band .bento-band__banner { grid-column: span 2; }
+	.bento-band--n1 .bento-band__banner { grid-column: span 3; }
+	.bento-show--notall .bento-band .bento-band__banner { grid-column: span 1; }
+	.bento-show--notall .bento-band--n1 .bento-band__banner { grid-column: span 2; }
+	.bento-band .bento-band__item:nth-child(4) { display: none; }
+}
+@supports not (grid-template-columns: subgrid) {
+	@media (max-width: 1199px) { .bento-band, .bento-show--notall .bento-band { grid-template-columns: 2fr 1fr 1fr; } }
+}
+
+/* Phone: 2 tracks. Compact horizontal tall card, 4 cards, banner on top, 2 band products. */
+@media (max-width: 760px) {
+	.bento-show, .bento-show--notall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+	.bento-show > .tallcard, .bento-show--noband > .tallcard { grid-column: 1 / -1; grid-row: auto; }
+	.bento-show > .pcard:nth-of-type(n+5) { display: none; }
+	.bento-show[data-grid-n="5"] > .pcard:nth-of-type(5) { display: none; }
+	.bento-show > .bento-band, .bento-show--notall > .bento-band { grid-column: 1 / -1; grid-row: auto; }
+	.tallcard.tallcard--calm { display: grid; grid-template-columns: minmax(0, 1fr) 40%; grid-template-rows: auto 1fr; gap: 12px 16px; min-height: 220px; padding: 20px; }
+	.tallcard--calm .tallcard__copy { grid-column: 1; grid-row: 1; }
+	.tallcard--calm .tallcard__title { font-size: 1.25rem; }
+	.tallcard--calm .tallcard__text, .tallcard--calm .tallcard__price { display: none; }
+	.tallcard--calm .tallcard__img { grid-column: 2; grid-row: 1 / span 2; }
+	.tallcard--calm .tallcard__img img { max-height: 180px; }
+	.tallcard--calm .tallcard__foot { grid-column: 1; grid-row: 2; justify-content: flex-end; }
+	.tallcard--calm .tallcard__cta { align-self: flex-start; min-height: 44px; padding: 0 16px; font-size: 0.9375rem; white-space: nowrap; }
+	.bento-show .dealpill { max-width: 100%; }
+	.bento-show .dealpill__tag, .bento-show .dealpill__amt { padding: 4px 6px; font-size: 0.6875rem; }
+	.bento-band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: 0; }
+	.bento-band .bento-band__banner, .bento-show--notall .bento-band .bento-band__banner { grid-column: 1 / -1; aspect-ratio: 16 / 10; min-height: 0; padding: 20px; }
+	.bento-band__title { font-size: 1.375rem; }
+	.bento-band--n1 .bento-band__item { grid-column: 1 / -1; }
+	.bento-band__item { padding: 16px 12px; }
+	.bento-band .bento-band__item:nth-child(4) { display: none; }
+	.bento-band__item + .bento-band__item::before { top: 16px; bottom: 16px; left: 0; }
+	.bento-band__img { height: 120px; }
+	.bento-band__img img { max-height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.bento-band__photo img, .bento-band__img img, .tallcard--calm .tallcard__img img { transition: none; transform: none !important; }
+}

@@ -170,6 +170,153 @@ function ace_card_rating( $product ) {
 }
 
 /**
+ * Product categories for a Customizer dropdown: slug => name, with "automatic" first.
+ *
+ * @return array
+ */
+function ace_category_choices() {
+	$out   = array( '' => 'Automatycznie (kategoria z największą liczbą produktów)' );
+	$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'number' => 200 ) );
+	if ( ! is_wp_error( $terms ) ) {
+		foreach ( $terms as $t ) {
+			if ( 'uncategorized' !== $t->slug ) {
+				$out[ $t->slug ] = $t->name;
+			}
+		}
+	}
+	return $out;
+}
+
+/**
+ * Whether a product can be shown in the bento: published, has a photo and a price.
+ *
+ * @param mixed $p Product.
+ * @return bool
+ */
+function ace_bento_ok( $p ) {
+	return $p instanceof WC_Product && 'publish' === $p->get_status() && $p->get_image_id() && '' !== (string) $p->get_price();
+}
+
+/**
+ * Products for the bento "Polecane produkty" (design audit 2026-12-24, section 7).
+ *
+ * Fill order: tall card, then the band's 3 products, then the grid (6). Nothing repeats. The band
+ * goes when it would leave the grid short; the whole bento goes (null, plain grid instead) when
+ * there are not even 5 products for the grid.
+ *
+ * @return array|null { card: WC_Product|null, grid: WC_Product[], band: array|null }
+ */
+function ace_showcase_bento() {
+	if ( ace_is_demo() || ! function_exists( 'wc_get_products' ) ) {
+		return null;
+	}
+	$used = array();
+	if ( ace_bento_on() ) {
+		$spot = ace_pick_product( 'ace_spot_product' );
+		if ( $spot ) {
+			$used[] = $spot->get_id();
+		}
+	}
+
+	$card = ace_pick_product( 'ace_show_product', $used );
+	if ( $card && ( in_array( $card->get_id(), $used, true ) || ! ace_bento_ok( $card ) ) ) {
+		$card = null;
+	}
+	if ( $card ) {
+		$used[] = $card->get_id();
+	}
+
+	// Grid pool: starred first, then a mix of every category.
+	$pool = array();
+	foreach ( array_merge( ace_get_products( 'featured', 12 ), ace_get_products( 'mix', 24 ) ) as $p ) {
+		if ( ace_bento_ok( $p ) ) {
+			$pool[ $p->get_id() ] = $p;
+		}
+	}
+
+	// The band: chosen products, else the category's starred, real savings, then newest.
+	$band = null;
+	if ( get_theme_mod( 'ace_band_on', true ) ) {
+		$cat = sanitize_title( (string) get_theme_mod( 'ace_band_cat', '' ) );
+		if ( '' === $cat ) {
+			$best  = 0;
+			$terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => 0 ) );
+			foreach ( is_wp_error( $terms ) ? array() : $terms as $t ) {
+				if ( 'uncategorized' !== $t->slug && $t->count > $best ) {
+					$best = $t->count;
+					$cat  = $t->slug;
+				}
+			}
+		}
+		$term  = $cat ? get_term_by( 'slug', $cat, 'product_cat' ) : null;
+		$items = array();
+		$taken = $used;
+		foreach ( array( 'ace_band_p1', 'ace_band_p2', 'ace_band_p3' ) as $mod ) {
+			$id = absint( get_theme_mod( $mod, 0 ) );
+			$p  = $id ? wc_get_product( $id ) : null;
+			if ( ace_bento_ok( $p ) && ! in_array( $id, $taken, true ) ) {
+				$items[] = $p;
+				$taken[] = $id;
+			}
+		}
+		if ( count( $items ) < 3 && $term ) {
+			$sale = array_filter(
+				ace_query_products( 'sale', 12, $cat ),
+				static function ( $p ) {
+					return function_exists( 'ace_saving' ) && ace_saving( $p );
+				}
+			);
+			foreach ( array_merge( ace_query_products( 'featured', 6, $cat ), $sale, ace_query_products( 'latest', 12, $cat ) ) as $p ) {
+				if ( count( $items ) >= 3 ) {
+					break;
+				}
+				if ( ace_bento_ok( $p ) && ! in_array( $p->get_id(), $taken, true ) ) {
+					$items[] = $p;
+					$taken[] = $p->get_id();
+				}
+			}
+		}
+		$left = count( array_diff( array_keys( $pool ), $taken ) );
+		if ( $items && $left >= 5 ) {
+			$title = trim( (string) get_theme_mod( 'ace_band_title', '' ) );
+			$url   = trim( (string) get_theme_mod( 'ace_band_url', '' ) );
+			$cta   = trim( (string) get_theme_mod( 'ace_band_cta', '' ) );
+			$kick  = trim( (string) get_theme_mod( 'ace_band_kicker', '' ) );
+			if ( '' === $url ) {
+				$link = $term ? get_term_link( $term ) : '';
+				$url  = ( $link && ! is_wp_error( $link ) ) ? $link : wc_get_page_permalink( 'shop' );
+			}
+			$band = array(
+				'items'  => $items,
+				'url'    => $url,
+				'kicker' => '' !== $kick ? $kick : ( $term ? 'Polecana kategoria' : '' ),
+				'title'  => '' !== $title ? $title : ( $term ? $term->name : 'Odkryj nasze produkty' ),
+				'cta'    => '' !== $cta ? $cta : 'Zobacz kolekcję',
+			);
+			$used = $taken;
+		}
+	}
+
+	$grid = array();
+	foreach ( $pool as $id => $p ) {
+		if ( count( $grid ) >= 6 ) {
+			break;
+		}
+		if ( ! in_array( $id, $used, true ) ) {
+			$grid[] = $p;
+		}
+	}
+	if ( count( $grid ) < 5 ) {
+		return null;
+	}
+	return array(
+		'card' => $card,
+		'grid' => $grid,
+		'band' => $band,
+	);
+}
+
+/**
  * A compact product row (picture, name, stars, price) for the lists.
  *
  * @param WC_Product $product Product.
@@ -307,13 +454,41 @@ add_action(
 		);
 		ace_cz_field( $wp, 'ace_bento', 'ace_spot_product', __( 'Polecany produkt obok banera', '2acetech' ), 0, array( 'type' => 'select', 'choices' => $choices, 'sanitize' => $absint ) );
 		ace_cz_field( $wp, 'ace_bento', 'ace_chero_auto', __( 'Baner: przewijaj slajdy automatycznie', '2acetech' ), false, array( 'type' => 'checkbox' ) );
-		ace_cz_field( $wp, 'ace_bento', 'ace_show_side', __( 'Polecane produkty: pokaż dużą kartę i najnowsze po lewej', '2acetech' ), false, array( 'type' => 'checkbox' ) );
-		ace_cz_field( $wp, 'ace_bento', 'ace_show_tabs', __( 'Polecane produkty: pokaż zakładki (Nowości, Promocje…)', '2acetech' ), false, array( 'type' => 'checkbox' ) );
-		ace_cz_field( $wp, 'ace_bento', 'ace_show_product', __( 'Produkt na dużej karcie (sekcja polecanych produktów)', '2acetech' ), 0, array( 'type' => 'select', 'choices' => $choices, 'sanitize' => $absint ) );
-		ace_cz_field( $wp, 'ace_bento', 'ace_show_kicker', __( 'Duża karta: napis nad nagłówkiem', '2acetech' ), '' );
-		ace_cz_field( $wp, 'ace_bento', 'ace_show_title', __( 'Duża karta: nagłówek', '2acetech' ), '' );
-		ace_cz_field( $wp, 'ace_bento', 'ace_show_text', __( 'Duża karta: krótki opis', '2acetech' ), '' );
-		ace_cz_field( $wp, 'ace_bento', 'ace_show_cta', __( 'Duża karta: napis na przycisku', '2acetech' ), '' );
+		ace_cz_field(
+			$wp,
+			'ace_bento',
+			'ace_showcase_layout',
+			'Polecane produkty: układ',
+			'bento',
+			array(
+				'type'     => 'radio',
+				'choices'  => array(
+					'bento' => 'Kafelki: duża karta, produkty i pas z banerem',
+					'grid'  => 'Prosta siatka 8 produktów',
+				),
+				'sanitize' => static function ( $v ) {
+					return 'grid' === $v ? 'grid' : 'bento';
+				},
+			)
+		);
+		ace_cz_field( $wp, 'ace_bento', 'ace_show_tabs', 'Prosta siatka: pokaż zakładki (Nowości, Promocje…)', false, array( 'type' => 'checkbox' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_show_product', 'Duża karta: produkt', 0, array( 'type' => 'select', 'choices' => $choices, 'sanitize' => $absint ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_show_kicker', 'Duża karta: napis nad nagłówkiem', '', array( 'description' => 'Puste pole = nazwa kategorii produktu' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_show_title', 'Duża karta: nagłówek', '', array( 'description' => 'Puste pole = nazwa produktu' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_show_text', 'Duża karta: krótki opis', '' );
+		ace_cz_field( $wp, 'ace_bento', 'ace_show_cta', 'Duża karta: napis na przycisku', '', array( 'description' => 'Puste pole = „Zobacz produkt”' ) );
+		ace_cz_image( $wp, 'ace_bento', 'ace_show_image', 'Duża karta: własne zdjęcie', 'Najlepiej produkt na przezroczystym tle (PNG). Puste = zdjęcie produktu.' );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_on', 'Pas z banerem i 3 produktami', true, array( 'type' => 'checkbox' ) );
+		ace_cz_image( $wp, 'ace_bento', 'ace_band_image', 'Pas: zdjęcie banera', 'Poziome zdjęcie z życia (scena, nie wycięty produkt), min. 800 × 640 px. Bez zdjęcia baner jest ciemny z białym tekstem.' );
+		ace_cz_image( $wp, 'ace_bento', 'ace_band_logo', 'Pas: logo (opcjonalnie)', 'Białe, jednokolorowe logo.' );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_kicker', 'Pas: napis nad nagłówkiem', '', array( 'description' => 'Puste pole = „Polecana kategoria”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_title', 'Pas: nagłówek', '', array( 'description' => 'Puste pole = nazwa kategorii' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_cta', 'Pas: napis na przycisku', '', array( 'description' => 'Puste pole = „Zobacz kolekcję”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_url', 'Pas: link', '', array( 'type' => 'url', 'description' => 'Puste pole = strona wybranej kategorii' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_cat', 'Pas: kategoria', '', array( 'type' => 'select', 'choices' => ace_category_choices(), 'sanitize' => 'sanitize_title' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_p1', 'Pas: produkt 1', 0, array( 'type' => 'select', 'choices' => $choices, 'sanitize' => $absint ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_p2', 'Pas: produkt 2', 0, array( 'type' => 'select', 'choices' => $choices, 'sanitize' => $absint ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_band_p3', 'Pas: produkt 3', 0, array( 'type' => 'select', 'choices' => $choices, 'sanitize' => $absint ) );
 		ace_cz_field( $wp, 'ace_bento', 'ace_txt_cats', 'Nagłówek: kategorie (góra strony)', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_cats'] . '”' ) );
 		ace_cz_field( $wp, 'ace_bento', 'ace_txt_picks', 'Nagłówek: polecane w tym tygodniu', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_picks'] . '”' ) );
 		ace_cz_field( $wp, 'ace_bento', 'ace_txt_more', 'Link „zobacz więcej”', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_more'] . '”' ) );
