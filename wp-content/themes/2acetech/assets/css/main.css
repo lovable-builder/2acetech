@@ -2174,3 +2174,17 @@ body:has(.aceseas-bar) .topbar { display: none; }
 	.front .promo--dark .promo__copy, .bento-band--photo .bento-band__copy { background: rgba(20, 20, 26, 0.85); }
 	.to-top { background: var(--ink); }
 }
+
+/* Hero on phones fits the first screen (owner, 2026-12-24): one swipeable row of subcategories,
+   tighter spacing, and the pictures take only the room that is left. */
+@media (max-width: 760px) {
+	.chero .chero__slide[class] { min-height: 0; padding-top: 18px; padding-bottom: 58px; }
+	.chero .chero__inner { gap: 14px; }
+	.chero .chero__eyebrow { margin-bottom: 8px; }
+	.chero .chero__title { margin-bottom: 12px; font-size: clamp(1.65rem, 7.4vw, 2.1rem); }
+	.chero .chero__subs { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--gutter) * -1) 14px; padding: 0 var(--gutter); scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+	.chero .chero__subs::-webkit-scrollbar { display: none; }
+	.chero .chero__subs a { white-space: nowrap; padding: 6px 12px; font-size: 0.8rem; }
+	.chero .chero__visual { height: clamp(140px, calc(100svh - 540px), 260px); }
+	.chero .chero__ui { bottom: 14px; }
+}
