@@ -1609,64 +1609,6 @@ h2[id] { scroll-margin-top: 110px; }
 .front .promo__title { font-size: clamp(1.25rem, 1.8vw, 1.6rem); }
 @media (max-width: 960px) { .front .promos--n3 { grid-template-columns: minmax(0, 1fr); } }
 
-/* Free gift tile: a secret, and loud about it ------------------------------ */
-.surprise__tile--gift, .front .surprise__tile--gift { position: relative; overflow: hidden; color: #fff; border: 0; background: linear-gradient(120deg, #1a1a2e, #3a0a0a 45%, var(--accent-dark)); box-shadow: 0 14px 34px rgba(245, 5, 5, 0.25); }
-.surprise__tile--gift::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%); transform: translateX(-120%); animation: gift-shine 3.2s ease-in-out infinite; }
-.surprise__tile--gift .surprise__kicker { color: #ffd34d; }
-.surprise__tile--gift .surprise__meta { color: rgba(255, 255, 255, 0.85); }
-.surprise__tile--gift .btn--dark { color: var(--accent-dark); background: #ffd34d; }
-.surprise__tile--gift .btn--dark:hover { background: #fff; }
-.surprise__media--secret { padding: 4px; background: conic-gradient(from var(--gift-a, 0deg), #ffd34d, var(--accent), #ff8a00, #ffd34d); animation: gift-spin 4s linear infinite; }
-.surprise__media--secret img { border-radius: 14px; background: #fff; }
-.surprise__media--secret::before { content: ""; position: absolute; inset: 4px; border-radius: 14px; background: #fff; z-index: 0; }
-.surprise__media--secret img, .surprise__secret { position: relative; z-index: 1; }
-.surprise__secret { position: absolute; animation: gift-pulse 1.6s ease-in-out infinite; }
-.surprise__tile--gift .surprise__media { width: 128px; height: 128px; }
-.surprise__deco { display: none; }
-.surprise:not(.surprise--two) .surprise__deco { display: block; margin-left: auto; margin-right: 4%; color: #ffd34d; filter: drop-shadow(0 6px 18px rgba(255, 211, 77, 0.45)); animation: gift-bounce 2.4s ease-in-out infinite; }
-.surprise__deco svg { width: 110px; height: 110px; }
-@keyframes gift-bounce { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(6deg); } }
-@media (max-width: 760px) { .surprise:not(.surprise--two) .surprise__deco { display: none; } .surprise__tile--gift .surprise__media { width: 96px; height: 96px; } }
-@property --gift-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-@keyframes gift-spin { to { --gift-a: 360deg; } }
-@keyframes gift-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-@keyframes gift-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25) rotate(-8deg); } }
-@media (prefers-reduced-motion: reduce) {
-	.surprise__tile--gift::after, .surprise__media--secret, .surprise__secret, .surprise__deco { animation: none !important; }
-}
-
-/* Home: promo tiles as liquid glass cards (photo fills the card, text on a frosted glass panel) */
-.front .promo { position: relative; display: block; overflow: hidden; aspect-ratio: 5 / 6; border-radius: 28px; color: #fff; background: #17171b; isolation: isolate; box-shadow: 0 18px 40px rgba(17, 17, 27, 0.16); }
-.front .promo:hover { color: #fff; transform: translateY(-4px); box-shadow: 0 26px 60px rgba(17, 17, 27, 0.22); }
-.front .promo__photo, .front .promo__art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; aspect-ratio: auto; background: linear-gradient(160deg, #2b2b33, #0f0f14); }
-.front .promo--light .promo__art { background: linear-gradient(160deg, #fff, #ececf2); }
-.front .promo__photo img, .front .promo__art img { width: 100%; height: 100%; max-height: none; object-fit: cover; transition: transform 0.9s var(--ease); }
-.front .promo__art { display: grid; place-items: center; padding-bottom: 38%; }
-.front .promo__art svg { width: 55%; height: auto; }
-.front .promo:hover .promo__photo img, .front .promo:hover .promo__art img { transform: scale(1.06); }
-.front .promo__photo::after, .front .promo__art::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(to top, rgba(10, 10, 15, 0.55), transparent); pointer-events: none; }
-.front .promo__copy {
-	position: absolute; left: 14px; right: 14px; bottom: 14px; overflow: hidden;
-	align-items: center; gap: 8px; padding: 20px 20px 22px; border-radius: 22px;
-	background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(22, 22, 30, 0.26));
-	-webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
-	border: 1px solid rgba(255, 255, 255, 0.45);
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.18);
-	text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
-}
-.front .promo--dark .promo__copy { background: linear-gradient(135deg, rgba(30, 30, 38, 0.5), rgba(30, 30, 38, 0.22)); }
-.front .promo__copy::before { content: ""; position: absolute; top: -60%; left: -30%; width: 60%; height: 220%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent); transform: rotate(18deg) translateX(-160%); transition: transform 0.9s var(--ease); pointer-events: none; }
-.front .promo:hover .promo__copy::before { transform: rotate(18deg) translateX(420%); }
-.front .promo__kicker { color: #fff; opacity: 0.9; }
-.front .promo__title { color: #fff; font-size: clamp(1.15rem, 1.6vw, 1.45rem); }
-.front .promo__cta, .front .promo--dark .promo__cta { margin-top: 4px; color: var(--ink); background: rgba(255, 255, 255, 0.92); text-shadow: none; box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(0, 0, 0, 0.15); }
-.front .promo:hover .promo__cta { color: #fff; background: var(--accent); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-	.front .promo__copy { background: rgba(20, 20, 26, 0.72); }
-}
-@media (max-width: 960px) { .front .promo { aspect-ratio: 4 / 3; } }
-@media (max-width: 520px) { .front .promo { aspect-ratio: 4 / 5; } }
-
 /* Free gift: progress card and the reveal (assets/js/gift-pop.js) --------- */
 .gift-note__bar { height: 10px; background: rgba(0, 0, 0, 0.06); }
 .gift-note__bar span,
@@ -1822,3 +1764,106 @@ html.gift-pop-on { overflow: hidden; }
 .surprise__media--secret img { transition: filter 0.8s ease, transform 0.8s var(--ease); }
 .surprise__tile--gift.is-revealed .surprise__media--secret img { filter: none; transform: none; object-fit: contain; }
 .surprise__tile--gift.is-revealed .surprise__secret { display: none; }
+
+/* ==========================================================================
+   Calm design (design audit 2026-12-24): one width, one rhythm, few radii,
+   no glows, no endless animation. Later rules win, so this block sits last.
+   ========================================================================== */
+:root {
+	--container: 1320px;
+	--r-sm: 8px;
+	--r-md: 16px;
+	--section-y: 64px;
+}
+@media (max-width: 760px) { :root { --section-y: 40px; } }
+
+/* One vertical rhythm between home sections. */
+.front .section, .front .section--tight, .front .showcase-wrap { padding-block: calc(var(--section-y) / 2); }
+.front > .section:first-of-type { padding-top: var(--section-y); }
+.section__title { font-size: clamp(1.35rem, 2.2vw, 1.75rem); font-weight: 700; letter-spacing: -0.01em; }
+
+/* Buttons: no coloured glows, no jumping. */
+.btn, .chero__btn, .gift-pop__btn--main { box-shadow: none !important; }
+.btn:hover, .chero__btn:hover { transform: none; }
+
+/* Hero: flat dark background, one colour for the headline, plain button.
+   ".chero .x": category-hero.css loads after this file, so these need one class more. */
+.chero .chero__slide[class] { background: #111114; }
+.chero .chero__title em { color: inherit; }
+.chero .chero__btn { background: #fff; color: var(--ink); }
+.chero .chero__btn:hover { background: var(--accent); color: #fff; }
+.chero .chero__dot-fill { background: #fff; }
+
+/* Trust strip: light and quiet, one line per item, as many columns as items. */
+.trust .trust__list { display: flex; }
+.trust .trust__item { flex: 1 1 0; min-width: 0; }
+.trust { background: var(--mist); color: var(--ink); border-block: 1px solid var(--line); }
+.trust__item { border-color: var(--line) !important; }
+.trust__icon { width: 40px; height: 40px; color: var(--ink); background: #fff; border-radius: var(--r-sm); }
+.trust__item small { display: none; }
+.trust__item strong { font-size: 0.95rem; font-weight: 600; }
+@media (max-width: 760px) {
+	.trust .trust__list { flex-direction: column; }
+	.trust__item { padding-block: 10px; border-left: 0 !important; padding-left: 0; }
+}
+
+/* Product cards: border instead of lift, calm image zoom. */
+.pcard { border-radius: var(--r-md); }
+.pcard:hover { transform: none; box-shadow: none; border-color: var(--ink); }
+.pcard:hover .pcard__media img, .pcard:hover .pcard__media svg { transform: scale(1.03); }
+.showcase .pcard { border-color: var(--line); }
+
+/* Polecane produkty: one full-width grid. */
+.showcase--full { grid-template-columns: minmax(0, 1fr); }
+.showcase--full .showcase__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 1024px) { .showcase--full .showcase__grid { gap: 16px; } }
+@media (max-width: 900px) { .showcase--full .showcase__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.showcase__all { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); text-decoration: none; }
+.showcase__all:hover { color: var(--accent); }
+
+/* Prices: one style everywhere (no small raised cents). */
+.bigprice__show { align-items: baseline; gap: 0; font-weight: 700; letter-spacing: -0.01em; }
+.bigprice__from { margin-right: 4px; }
+.bigprice__int { font-size: 1.25rem; }
+.bigprice__tail { flex-direction: row; gap: 4px; padding-top: 0; font-size: 1.25rem; line-height: 1; }
+
+/* Category photo tiles: photo on top, a plain label under it, the whole tile is the link. */
+.front .promos { gap: 24px; }
+.front .promo { border-radius: var(--r-md); background: #fff; border: 1px solid var(--line); box-shadow: none; transition: border-color 0.2s; }
+.front .promo:hover { transform: none; border-color: var(--ink); }
+.front .promo__photo img, .front .promo:hover .promo__photo img { transform: none; }
+.front .promo:hover .promo__photo img { transform: scale(1.03); }
+.front .promo__copy { padding: 16px 18px 18px; gap: 4px; }
+.front .promo__kicker { color: var(--muted); font-size: 0.75rem; }
+.front .promo__title { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.front .promo__cta { display: none; }
+@media (max-width: 960px) { .front .promos--n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .front .promo__copy { padding: 12px; } .front .promo__title { font-size: 0.95rem; } .front .promo__kicker { display: none; } }
+/* Phones: three small squares with just the category name. */
+@media (max-width: 520px) {
+	.front .promos--n3 { gap: 8px; }
+	.front .promo__photo, .front .promo__art { aspect-ratio: 1; }
+	.front .promo__copy { padding: 8px 6px 10px; }
+	.front .promo__kicker { display: block; margin: 0; color: var(--ink); font-size: 0.8rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+	.front .promo__title { display: none; }
+}
+
+/* Surprise band: the free gift and the daily wheel side by side, calm. The gift stays a secret
+   (blurred photo, "?") until it is in the cart. */
+.surprise__tile { border-radius: var(--r-md); }
+.surprise__tile--daily, .surprise__tile--gift, .front .surprise__tile--gift { color: var(--ink); background: #fff; border: 1px solid var(--line); box-shadow: none; }
+.surprise__tile--daily .surprise__icon { color: var(--accent); background: var(--accent-soft); animation: none !important; }
+.surprise__tile--daily .surprise__kicker, .surprise__tile--gift .surprise__kicker { color: var(--accent); opacity: 1; }
+.surprise__tile--daily .surprise__meta, .surprise__tile--gift .surprise__meta { color: var(--muted); opacity: 1; }
+.surprise__tile--daily .btn--primary { color: #fff; background: var(--ink); }
+.surprise__tile--daily .btn--primary:hover { color: #fff; background: var(--accent); }
+.surprise__media { border-radius: var(--r-md); background: var(--mist); }
+.surprise__media--secret { border: 2px dashed color-mix(in srgb, var(--accent) 55%, #fff); }
+.surprise__tile--gift.is-revealed .surprise__media--secret { border-style: solid; border-color: var(--line); }
+.surprise__deco { display: none !important; }
+
+/* Footer: the mascot only where there is room; space for the floating "Niespodzianka dnia" button. */
+@media (max-width: 1279px) { .site-footer .footer__mascot { display: none; } }
+.site-footer { padding-bottom: 72px; }
+
+/* During a season the seasonal bar replaces the black top bar: one bar above the header. */
+body:has(.aceseas-bar) .topbar { display: none; }

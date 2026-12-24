@@ -119,7 +119,7 @@ function ace_big_price( $product ) {
 		$out .= '<span class="bigprice__from">' . esc_html__( 'od', '2acetech' ) . '</span>';
 	}
 	$out .= '<span class="bigprice__int">' . esc_html( $parts[0] ) . '</span>';
-	$out .= '<span class="bigprice__tail"><span class="bigprice__dec">' . esc_html( isset( $parts[1] ) ? $parts[1] : '' ) . '</span><span class="bigprice__cur">' . esc_html( $sym ) . '</span></span>';
+	$out .= '<span class="bigprice__tail"><span class="bigprice__dec">' . esc_html( isset( $parts[1] ) ? $dec . $parts[1] : '' ) . '</span><span class="bigprice__cur">' . esc_html( $sym ) . '</span></span>';
 	$out .= '</span></span>';
 	return $out;
 }
@@ -306,6 +306,9 @@ add_action(
 			)
 		);
 		ace_cz_field( $wp, 'ace_bento', 'ace_spot_product', __( 'Polecany produkt obok banera', '2acetech' ), 0, array( 'type' => 'select', 'choices' => $choices, 'sanitize' => $absint ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_chero_auto', __( 'Baner: przewijaj slajdy automatycznie', '2acetech' ), false, array( 'type' => 'checkbox' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_show_side', __( 'Polecane produkty: pokaż dużą kartę i najnowsze po lewej', '2acetech' ), false, array( 'type' => 'checkbox' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_show_tabs', __( 'Polecane produkty: pokaż zakładki (Nowości, Promocje…)', '2acetech' ), false, array( 'type' => 'checkbox' ) );
 		ace_cz_field( $wp, 'ace_bento', 'ace_show_product', __( 'Produkt na dużej karcie (sekcja polecanych produktów)', '2acetech' ), 0, array( 'type' => 'select', 'choices' => $choices, 'sanitize' => $absint ) );
 		ace_cz_field( $wp, 'ace_bento', 'ace_show_kicker', __( 'Duża karta: napis nad nagłówkiem', '2acetech' ), '' );
 		ace_cz_field( $wp, 'ace_bento', 'ace_show_title', __( 'Duża karta: nagłówek', '2acetech' ), '' );

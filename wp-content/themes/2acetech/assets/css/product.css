@@ -204,6 +204,9 @@
 }
 .woocommerce div.product .single_add_to_cart_button:hover { background: var(--accent-dark); }
 .woocommerce div.product .single_add_to_cart_button.disabled, .woocommerce div.product .single_add_to_cart_button:disabled { opacity: 0.45; box-shadow: none; transform: none; cursor: not-allowed; }
+/* WooCommerce paints the disabled button purple (#7f54b3); keep the brand colour, only faded. */
+.woocommerce div.product form.cart .button.single_add_to_cart_button.disabled,
+.woocommerce div.product form.cart .button.single_add_to_cart_button:disabled { background-color: var(--accent) !important; color: #fff !important; }
 
 /* Variation swatches (built by product.js) */
 .woocommerce div.product form.cart table.variations { margin: 0 0 6px; border: 0; }

@@ -266,7 +266,7 @@ function ace_trust_defaults() {
 	return array(
 		array( 'truck', __( 'Free courier delivery', '2acetech' ), __( 'Across Poland, no delivery fee', '2acetech' ) ),
 		array( 'shield', __( 'Secure checkout', '2acetech' ), __( 'Encrypted payments', '2acetech' ) ),
-		array( 'return', __( 'Dispatch within 3 working days', '2acetech' ), __( 'Then 2–5 working days by courier', '2acetech' ) ),
+		array( 'clock', __( 'Dispatch within 3 working days', '2acetech' ), __( 'Then 2–5 working days by courier', '2acetech' ) ),
 		// Empty: the shop makes no guarantee promise that every product backs up.
 		array( 'badge', '', '' ),
 	);

@@ -1,6 +1,8 @@
 <?php
 /**
- * "Polecane produkty": a tall promo card and the newest products on the left, a product grid
+ * "Polecane produkty": one calm product grid (8 products). The tall promo card with the newest
+ * products, and the tabs, are optional (Customize > Landing page > Top of page), off by default.
+ * Earlier: a tall promo card and the newest products on the left, a product grid
  * with tabs on the right. The card's product and texts: Customize > Landing page > Top of page
  * and featured products. Tabs only appear when they have real products: "Promocje" only for a
  * real saving against the 30-day lowest price, "Bestsellery" only for products that have sold.
@@ -14,8 +16,11 @@ if ( ace_is_demo() ) {
 	return;
 }
 
-$spot = ace_pick_product( 'ace_spot_product' );
-$card = ace_pick_product( 'ace_show_product', $spot ? array( $spot->get_id() ) : array() );
+$side  = (bool) get_theme_mod( 'ace_show_side', false );
+$multi = (bool) get_theme_mod( 'ace_show_tabs', false );
+$max   = $side ? 10 : 8;
+$spot  = ace_pick_product( 'ace_spot_product' );
+$card  = $side ? ace_pick_product( 'ace_show_product', $spot ? array( $spot->get_id() ) : array() ) : null;
 
 $sale = array_values(
 	array_filter(
@@ -29,7 +34,7 @@ $sale = array_values(
 // "Dla Ciebie": starred products first, filled up to 10 with a mix of every category.
 $mine = array();
 foreach ( array_merge( ace_get_products( 'featured', 10 ), ace_get_products( 'mix', 14 ) ) as $p ) {
-	if ( is_object( $p ) && ! isset( $mine[ $p->get_id() ] ) && count( $mine ) < 10 ) {
+	if ( is_object( $p ) && ! isset( $mine[ $p->get_id() ] ) && count( $mine ) < $max ) {
 		$mine[ $p->get_id() ] = $p;
 	}
 }
@@ -48,12 +53,19 @@ $tabs = array_filter(
 if ( ! $tabs ) {
 	return;
 }
+if ( ! $multi ) {
+	$tabs = array_slice( $tabs, 0, 1, true );
+}
+foreach ( $tabs as $k => $t ) {
+	$tabs[ $k ][1] = array_slice( $t[1], 0, $max );
+}
 
-$newest = array_slice( ace_get_products( 'latest', 4 ), 0, 4 );
+$newest = $side ? array_slice( ace_get_products( 'latest', 4 ), 0, 4 ) : array();
 $uid    = wp_unique_id( 'show-' );
 ?>
 <section class="section showcase-wrap" data-reveal aria-labelledby="<?php echo esc_attr( $uid ); ?>-title">
-	<div class="container showcase">
+	<div class="container showcase<?php echo ( $card || $newest ) ? '' : ' showcase--full'; ?>">
+		<?php if ( $card || $newest ) : ?>
 		<aside class="showcase__side">
 			<?php
 			if ( $card ) :
@@ -93,6 +105,7 @@ $uid    = wp_unique_id( 'show-' );
 				</div>
 			<?php endif; ?>
 		</aside>
+		<?php endif; ?>
 
 		<div class="showcase__main" data-tabs>
 			<header class="showcase__head">
@@ -103,6 +116,8 @@ $uid    = wp_unique_id( 'show-' );
 							<button class="tabs__tab" type="button" role="tab" id="<?php echo esc_attr( "$uid-tab-$key" ); ?>" aria-controls="<?php echo esc_attr( "$uid-panel-$key" ); ?>" aria-selected="<?php echo 0 === $n ? 'true' : 'false'; ?>" tabindex="<?php echo 0 === $n ? '0' : '-1'; ?>"><?php echo esc_html( $tab[0] ); ?></button>
 							<?php $n++; endforeach; ?>
 					</div>
+				<?php else : ?>
+					<a class="showcase__all" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Zobacz wszystkie<?php echo ace_icon( 'arrow', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
 				<?php endif; ?>
 			</header>
 

@@ -24,6 +24,12 @@ try {
 	$out['1: showcase in default order, featured rail not'] = in_array( 'showcase', $order, true ) && ! in_array( 'featured', $order, true );
 
 	// Showcase: no real savings and no sales -> only "Dla Ciebie" and "Nowości".
+	// Calm default (design audit 2026-12-24): one full-width grid, 8 products, no side column, no tabs.
+	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
+	$out['2a: calm default: full-width grid, no side column, no tabs, link to the shop'] = false !== strpos( $h, 'showcase--full' ) && false === strpos( $h, 'tallcard' ) && false === strpos( $h, 'role="tablist"' ) && false !== strpos( $h, 'Zobacz wszystkie' );
+	$out['2a: calm default: at most 8 products'] = substr_count( $h, 'class="pcard ' ) <= 8 && substr_count( $h, 'class="pcard ' ) >= 5;
+	// The old layout is still available behind the two switches.
+	set_theme_mod( 'ace_show_side', true ); set_theme_mod( 'ace_show_tabs', true );
 	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
 	$out['2: showcase renders with grid and newest'] = false !== strpos( $h, 'showcase__grid' ) && false !== strpos( $h, 'Najnowsze produkty' ) && false !== strpos( $h, 'tallcard' );
 	$out['2: tabs Dla Ciebie + Nowości'] = false !== strpos( $h, '>Dla Ciebie<' ) && false !== strpos( $h, '>Nowości<' );
