@@ -24,6 +24,7 @@ try {
 	$st = ace_gift_state();
 	$out['g2: message says how much is missing'] = false !== strpos( $st['text'], '170' ) && ! $st['done'] && $st['pct'] > 0;
 	$out['g2: message is plain text (no &#36; or &nbsp; entities)'] = false === strpos( $st['text'], '&' );
+	$out['g12: below the value: amount left given, the gift stays secret'] = false !== strpos( $st['left'], '170' ) && 0 === $st['id'] && '' === $st['name'] && '' === $st['img'];
 	$cart->add_to_cart( $big, 1 ); $cart->calculate_totals();
 	$key = ace_gift_key( $cart );
 	$out['g3: above the value: gift added'] = '' !== $key && $gift === $cart->get_cart()[ $key ]['product_id'];
@@ -34,6 +35,7 @@ try {
 	$out['g3: still one gift after another recalculation'] = 1 === count( array_filter( $cart->get_cart(), function ( $i ) { return ! empty( $i['ace_gift'] ); } ) );
 	$st = ace_gift_state();
 	$out['g3: message: gift in cart'] = $st['done'] && false !== strpos( $st['text'], 'Brelok' );
+	$out['g12: in the cart: reveal data (id, name, photo), nothing left to add'] = $gift === $st['id'] && 'Brelok LED' === $st['name'] && '' !== $st['img'] && '' === $st['left'];
 	$out['g3: quantity locked (classic and block)'] = '1' === ace_gift_item_qty( 'INPUT', $key, $cart->get_cart()[ $key ] ) && false === ace_gift_qty_editable( true, null, $cart->get_cart()[ $key ] );
 	$cart->set_quantity( $key, 5 ); $cart->calculate_totals();
 	$k2 = ace_gift_key( $cart );
@@ -68,6 +70,8 @@ try {
 	delete_transient( 'ace_gift_ready' );
 	ob_start(); ace_gift_product_line(); $pl = ob_get_clean();
 	$out['g8: product page line with the value'] = false !== strpos( $pl, 'gift-line' ) && false !== strpos( $pl, '200' );
+	ace_gift_pop_script();
+	$out['g12: celebration script loads on every page while the offer runs'] = wp_script_is( 'ace-gift-pop', 'enqueued' ) && false !== strpos( str_replace( '\\/', '/', (string) wp_scripts()->get_data( 'ace-gift-pop', 'data' ) ), 'wc/store/v1/cart' );
 	load_textdomain( 'ace-pl', get_template_directory() . '/languages/pl_PL.mo' );
 	$out['g9: Polish'] = 'Prezent gratis' === __( 'Free gift', 'ace-pl' );
 	$cart->add_to_cart( $big, 1 ); $cart->calculate_totals();
@@ -77,6 +81,7 @@ try {
 	$ext  = is_object( $ext ) ? (array) $ext : $ext;
 	$giftline = array_filter( $data['items'] ?? array(), function ( $i ) { $e = is_object( $i['extensions'] ) ? (array) $i['extensions'] : $i['extensions']; $g = $e['ace_gift'] ?? null; $g = is_object( $g ) ? (array) $g : $g; return ! empty( $g['gift'] ); } );
 	$out['g10: block cart data carries the gift message'] = is_array( $ext ) && ! empty( $ext['text'] ) && true === $ext['done'];
+	$out['g12: Store API carries the reveal data'] = is_array( $ext ) && 'Brelok LED' === ( $ext['name'] ?? '' ) && $gift === ( $ext['id'] ?? 0 ) && ! empty( $ext['img'] );
 	$out['g10: block cart line flagged as gift, quantity not editable'] = 1 === count( $giftline ) && false === array_values( $giftline )[0]['quantity_limits']['editable'];
 	$cart->empty_cart();
 

@@ -306,19 +306,31 @@ function ace_gift_plain_price( $amount, $args = array() ) {
 /**
  * What the cart should say about the gift.
  *
- * @return array text (plain, '' = nothing to say), done (gift is in the cart), pct (progress 0-100).
+ * @return array text (plain, '' = nothing to say), done (gift is in the cart), pct (progress 0-100),
+ *               left (amount still missing), id/name/img (the gift, only once it is in the cart).
  */
 function ace_gift_state() {
-	$none = array( 'text' => '', 'done' => false, 'pct' => 0 );
+	$none = array( 'text' => '', 'done' => false, 'pct' => 0, 'left' => '', 'id' => 0, 'name' => '', 'img' => '' );
 	$set  = ace_gift_settings();
 	if ( ! $set['on'] || ! $set['products'] || ! WC()->cart || WC()->cart->is_empty() ) {
 		return $none;
 	}
 	$key = ace_gift_key( WC()->cart );
 	if ( $key ) {
-		$name = WC()->cart->get_cart()[ $key ]['data']->get_name();
-		/* translators: %s: gift product name. */
-		return array( 'text' => sprintf( __( 'Free gift in your cart: %s', '2acetech' ), html_entity_decode( wp_strip_all_tags( $name ), ENT_QUOTES, 'UTF-8' ) ), 'done' => true, 'pct' => 100 );
+		$gp   = WC()->cart->get_cart()[ $key ]['data'];
+		$name = html_entity_decode( wp_strip_all_tags( $gp->get_name() ), ENT_QUOTES, 'UTF-8' );
+		$img  = $gp->get_image_id() ? wp_get_attachment_image_url( $gp->get_image_id(), 'woocommerce_thumbnail' ) : '';
+		// id, name and photo feed the reveal pop-up the moment the gift lands in the cart.
+		return array(
+			/* translators: %s: gift product name. */
+			'text' => sprintf( __( 'Free gift in your cart: %s', '2acetech' ), $name ),
+			'done' => true,
+			'pct'  => 100,
+			'left' => '',
+			'id'   => (int) $gp->get_id(),
+			'name' => $name,
+			'img'  => $img ? $img : wc_placeholder_img_src( 'woocommerce_thumbnail' ),
+		);
 	}
 	if ( ( WC()->session && WC()->session->get( 'ace_gift_declined' ) ) || ! ace_gift_pick() ) {
 		return $none;
@@ -330,7 +342,7 @@ function ace_gift_state() {
 	}
 	$pct = $set['min'] > 0 ? (int) max( 4, min( 100, round( $value / $set['min'] * 100 ) ) ) : 100;
 	/* translators: %s: amount still missing. */
-	return array( 'text' => sprintf( __( 'Add products worth %s more and get a free gift!', '2acetech' ), ace_gift_plain_price( $missing ) ), 'done' => false, 'pct' => $pct );
+	return array_merge( $none, array( 'text' => sprintf( __( 'Add products worth %s more and get a free gift!', '2acetech' ), ace_gift_plain_price( $missing ) ), 'pct' => $pct, 'left' => ace_gift_plain_price( $missing ) ) );
 }
 
 /** The message as HTML (classic cart, mini cart, checkout table). */
@@ -377,6 +389,10 @@ function ace_gift_store_api() {
 					'text' => array( 'type' => 'string', 'readonly' => true ),
 					'done' => array( 'type' => 'boolean', 'readonly' => true ),
 					'pct'  => array( 'type' => 'integer', 'readonly' => true ),
+					'left' => array( 'type' => 'string', 'readonly' => true ),
+					'id'   => array( 'type' => 'integer', 'readonly' => true ),
+					'name' => array( 'type' => 'string', 'readonly' => true ),
+					'img'  => array( 'type' => 'string', 'readonly' => true ),
 				);
 			},
 			'schema_type'     => ARRAY_A,
@@ -417,6 +433,28 @@ function ace_gift_script() {
 	wp_enqueue_script( 'ace-gift', ACE_URI . '/assets/js/gift.js', array(), ace_ver( 'assets/js/gift.js' ), true );
 }
 add_action( 'wp_enqueue_scripts', 'ace_gift_script' );
+
+/**
+ * On every page: a progress card after each add to cart, and a celebration with confetti
+ * that reveals the gift the moment the cart reaches the value. Reads the cart from the Store API,
+ * and only when the visitor has something in the cart.
+ */
+function ace_gift_pop_script() {
+	$set = ace_gift_settings();
+	if ( ! $set['on'] || ! $set['products'] || ! function_exists( 'wc_get_cart_url' ) || ! ace_gift_pool_ready() ) {
+		return;
+	}
+	wp_enqueue_script( 'ace-gift-pop', ACE_URI . '/assets/js/gift-pop.js', array(), ace_ver( 'assets/js/gift-pop.js' ), array( 'strategy' => 'defer', 'in_footer' => true ) );
+	wp_localize_script(
+		'ace-gift-pop',
+		'aceGiftPop',
+		array(
+			'api'  => esc_url_raw( rest_url( 'wc/store/v1/cart' ) ),
+			'cart' => esc_url_raw( wc_get_cart_url() ),
+		)
+	);
+}
+add_action( 'wp_enqueue_scripts', 'ace_gift_pop_script' );
 
 /** On product pages: a short line under the price while the gift offer runs. */
 function ace_gift_product_line() {
