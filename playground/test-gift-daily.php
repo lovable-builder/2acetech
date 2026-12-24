@@ -144,6 +144,8 @@ try {
 	ob_start(); ace_render_home_section( 'surprise' ); $tiles = ob_get_clean();
 	$out['h2: both tiles, side by side'] = false !== strpos( $tiles, 'surprise--two' ) && false !== strpos( $tiles, 'data-acepu-tile="' . $pid . '"' ) && false !== strpos( $tiles, 'href="#acepu-' . $pid . '"' ) && false !== strpos( $tiles, 'surprise__tile--gift' );
 	$out['h2: gift tile shows the value'] = false !== strpos( $tiles, '200' );
+	$gt = substr( $tiles, (int) strpos( $tiles, 'surprise__tile--gift' ) );
+	$out['h2b: gift stays a secret: blurred photo, no name before the cart'] = false !== strpos( $gt, 'surprise__media--secret' ) && false === stripos( $gt, 'Brelok' ) && false !== strpos( $gt, 'Prezent-niespodzianka do zamówień od' );
 	update_option( 'ace_gift_on', 'no' );
 	ob_start(); ace_render_home_section( 'surprise' ); $one = ob_get_clean();
 	$out['h3: gift off: only the wheel tile'] = false === strpos( $one, 'surprise__tile--gift' ) && false === strpos( $one, 'surprise--two' ) && false !== strpos( $one, 'data-acepu-tile' );
