@@ -270,9 +270,9 @@
 		if (!t.dataset.orig) { // Remember the secret version, to go back if the cart drops below the value.
 			t.dataset.orig = JSON.stringify({
 				kicker: parts.kicker ? parts.kicker.textContent : '',
-				title: parts.title ? parts.title.textContent : '',
+				title: parts.title ? parts.title.innerHTML : '', // Our own markup: long text + short phone label.
 				meta: parts.meta ? parts.meta.textContent : '',
-				cta: parts.cta ? parts.cta.textContent : '',
+				cta: parts.cta ? parts.cta.innerHTML : '',
 				href: parts.cta ? parts.cta.getAttribute('href') : '',
 				src: parts.img ? parts.img.getAttribute('src') : '',
 				srcset: parts.img ? parts.img.getAttribute('srcset') || '' : '',
@@ -283,10 +283,11 @@
 		const set = (n, v) => { if (n) n.textContent = v; };
 		t.classList.toggle('is-revealed', on);
 		set(parts.kicker, on ? 'Prezent odblokowany!' : o.kicker);
-		set(parts.title, on ? st.name : o.title);
+		if (parts.title) { if (on) parts.title.textContent = st.name; else parts.title.innerHTML = o.title; }
 		set(parts.meta, on ? 'GRATIS – już czeka w Twoim koszyku.' : o.meta);
 		if (parts.cta) {
-			parts.cta.textContent = on ? 'Zobacz koszyk' : o.cta;
+			if (on) parts.cta.innerHTML = '<span class="surprise__long">Zobacz koszyk</span><span class="surprise__short" aria-hidden="true">Koszyk</span>';
+			else parts.cta.innerHTML = o.cta;
 			parts.cta.setAttribute('href', on && cfg.cart ? cfg.cart : o.href);
 		}
 		if (parts.img) {
