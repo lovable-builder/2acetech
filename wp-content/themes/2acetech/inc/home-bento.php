@@ -237,6 +237,39 @@ function ace_ticket() {
 	return false;
 }
 
+/**
+ * Headings and tab names of the new home sections, editable in Customize > Landing page >
+ * Top of page and featured products. An empty field goes back to the default.
+ *
+ * @return string[] Setting id => default text.
+ */
+function ace_bento_text_defaults() {
+	return array(
+		'ace_txt_cats'       => 'Popularne kategorie',
+		'ace_txt_picks'      => 'Polecamy w tym tygodniu',
+		'ace_txt_more'       => 'Zobacz więcej',
+		'ace_txt_show'       => 'Polecane produkty',
+		'ace_txt_newest'     => 'Najnowsze produkty',
+		'ace_txt_tab_mix'    => 'Dla Ciebie',
+		'ace_txt_tab_latest' => 'Nowości',
+		'ace_txt_tab_sale'   => 'Promocje',
+		'ace_txt_tab_best'   => 'Bestsellery',
+		'ace_txt_card_cta'   => 'Zobacz produkt',
+	);
+}
+
+/**
+ * One of those texts.
+ *
+ * @param string $key Setting id.
+ * @return string
+ */
+function ace_bento_text( $key ) {
+	$d   = ace_bento_text_defaults();
+	$val = trim( (string) get_theme_mod( $key, '' ) );
+	return '' !== $val ? $val : ( isset( $d[ $key ] ) ? $d[ $key ] : '' );
+}
+
 /* Customizer ---------------------------------------------------------------- */
 
 add_action(
@@ -278,6 +311,16 @@ add_action(
 		ace_cz_field( $wp, 'ace_bento', 'ace_show_title', __( 'Duża karta: nagłówek', '2acetech' ), '' );
 		ace_cz_field( $wp, 'ace_bento', 'ace_show_text', __( 'Duża karta: krótki opis', '2acetech' ), '' );
 		ace_cz_field( $wp, 'ace_bento', 'ace_show_cta', __( 'Duża karta: napis na przycisku', '2acetech' ), '' );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_cats', 'Nagłówek: kategorie (góra strony)', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_cats'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_picks', 'Nagłówek: polecane w tym tygodniu', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_picks'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_more', 'Link „zobacz więcej”', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_more'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_show', 'Nagłówek: sekcja z zakładkami', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_show'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_newest', 'Nagłówek: najnowsze produkty', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_newest'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_tab_mix', 'Zakładka 1 (produkty z gwiazdką i mix)', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_tab_mix'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_tab_latest', 'Zakładka 2 (nowości)', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_tab_latest'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_tab_sale', 'Zakładka 3 (prawdziwe promocje)', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_tab_sale'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_tab_best', 'Zakładka 4 (sprzedane produkty)', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_tab_best'] . '”' ) );
+		ace_cz_field( $wp, 'ace_bento', 'ace_txt_card_cta', 'Duża karta: domyślny napis na przycisku', '', array( 'description' => 'Puste pole = „' . ace_bento_text_defaults()['ace_txt_card_cta'] . '”' ) );
 	},
 	20
 );

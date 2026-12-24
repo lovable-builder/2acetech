@@ -43,7 +43,7 @@ $picks = ace_week_picks( 4, $spot ? array( $spot->get_id() ) : array() );
 
 		<?php if ( $cats ) : ?>
 			<nav class="bento__cats" aria-labelledby="bento-cats-title">
-				<h2 class="bento__title" id="bento-cats-title"><?php esc_html_e( 'Popularne kategorie', '2acetech' ); ?></h2>
+				<h2 class="bento__title" id="bento-cats-title"><?php echo esc_html( ace_bento_text( 'ace_txt_cats' ) ); ?></h2>
 				<ul class="bcats">
 					<?php foreach ( $cats as $cat ) : ?>
 						<li>
@@ -72,8 +72,8 @@ $picks = ace_week_picks( 4, $spot ? array( $spot->get_id() ) : array() );
 		<?php if ( $picks ) : ?>
 			<div class="bento__picks">
 				<header class="bento__head">
-					<h2 class="bento__title"><?php esc_html_e( 'Polecamy w tym tygodniu', '2acetech' ); ?></h2>
-					<a class="link-more" href="<?php echo esc_url( ace_shop_url() ); ?>"><?php esc_html_e( 'Zobacz więcej', '2acetech' ); ?></a>
+					<h2 class="bento__title"><?php echo esc_html( ace_bento_text( 'ace_txt_picks' ) ); ?></h2>
+					<a class="link-more" href="<?php echo esc_url( ace_shop_url() ); ?>"><?php echo esc_html( ace_bento_text( 'ace_txt_more' ) ); ?></a>
 				</header>
 				<div class="minis">
 					<?php

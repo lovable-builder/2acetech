@@ -197,6 +197,7 @@ function ace_promo_defaults() {
 			'url'    => ace_category_url( 'zabawki-i-gry', $shop ),
 			'art'    => 'blocks',
 			'tone'   => 'light',
+			'cat'    => 'zabawki-i-gry',
 		),
 		array(
 			'kicker' => __( 'Lighting', '2acetech' ),
@@ -205,6 +206,16 @@ function ace_promo_defaults() {
 			'url'    => ace_category_url( 'oswietlenie', $shop ),
 			'art'    => 'lamp',
 			'tone'   => 'dark',
+			'cat'    => 'oswietlenie',
+		),
+		array(
+			'kicker' => 'Dom i kuchnia',
+			'title'  => 'Praktyczne rzeczy do kuchni i całego domu',
+			'cta'    => 'Zobacz dom i kuchnię',
+			'url'    => ace_category_url( 'dom-i-kuchnia', $shop ),
+			'art'    => 'pot',
+			'tone'   => 'light',
+			'cat'    => 'dom-i-kuchnia',
 		),
 	);
 }
@@ -222,7 +233,18 @@ function ace_promos() {
 		if ( ! get_theme_mod( "ace_promo{$n}_on", true ) ) {
 			continue;
 		}
+		$image = (int) get_theme_mod( "ace_promo{$n}_image", 0 );
+		$url   = get_theme_mod( "ace_promo{$n}_url", $d['url'] );
+		// No photo chosen and still linking to its default category: use a real product photo from it.
+		$photo = 0;
+		if ( ! $image && $url === $d['url'] && ! empty( $d['cat'] ) ) {
+			$term = get_term_by( 'slug', $d['cat'], 'product_cat' );
+			if ( $term && function_exists( 'ace_category_product_image' ) ) {
+				$photo = ace_category_product_image( $term->term_id );
+			}
+		}
 		$promos[] = array(
+			'photo'  => $photo,
 			'kicker' => get_theme_mod( "ace_promo{$n}_kicker", $d['kicker'] ),
 			'title'  => get_theme_mod( "ace_promo{$n}_title", $d['title'] ),
 			'cta'    => get_theme_mod( "ace_promo{$n}_cta", $d['cta'] ),
@@ -278,6 +300,7 @@ function ace_home_sections() {
 	return array(
 		'trust'       => __( 'Trust strip', '2acetech' ),
 		'surprise'    => __( 'Daily surprise and free gift', '2acetech' ),
+		'showcase'    => 'Polecane produkty z zakładkami',
 		'categories'  => __( 'Category tiles', '2acetech' ),
 		'featured'    => __( 'Featured products', '2acetech' ),
 		'promos'      => __( 'Promo banners', '2acetech' ),
@@ -295,7 +318,8 @@ function ace_home_sections() {
  * @return string
  */
 function ace_home_default_order() {
-	return implode( ',', array_keys( ace_home_sections() ) );
+	// "Featured products" (the plain rail) is off by default: the tabbed section shows them.
+	return 'trust,surprise,showcase,categories,promos,deal,brands,tabs,bestsellers,newsletter';
 }
 
 /**
@@ -350,6 +374,9 @@ function ace_render_home_section( $key ) {
 			break;
 		case 'surprise':
 			get_template_part( 'template-parts/surprise' ); // Prints nothing while neither is switched on.
+			break;
+		case 'showcase':
+			get_template_part( 'template-parts/showcase' );
 			break;
 		case 'categories':
 			get_template_part( 'template-parts/categories' );
