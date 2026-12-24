@@ -300,11 +300,90 @@
 		}
 	};
 
+	/* Tapping the secret gift tile: say how to unlock it ------------------ */
+	// Until the gift is in the cart, the tile does not jump to the shop: it first explains the rule.
+	let lastSt = null;
+	let info = null;
+
+	const closeInfo = () => {
+		if (!info) return;
+		const n = info;
+		info = null;
+		n.classList.add('is-leaving');
+		document.removeEventListener('keydown', onKey);
+		setTimeout(() => n.remove(), reduce ? 0 : 260);
+	};
+	const onKey = (e) => { if (e.key === 'Escape') closeInfo(); };
+
+	const showInfo = (t, href) => {
+		if (info) return;
+		const min = t.dataset.giftMin || '';
+		const wrap = el('div', 'gift-info');
+		wrap.addEventListener('click', (e) => { if (e.target === wrap) closeInfo(); });
+		const box = el('div', 'gift-info__box');
+		box.setAttribute('role', 'dialog');
+		box.setAttribute('aria-modal', 'true');
+		box.setAttribute('aria-labelledby', 'gift-info-title');
+
+		const x = el('button', 'gift-info__x');
+		x.type = 'button';
+		x.setAttribute('aria-label', 'Zamknij');
+		x.innerHTML = X_SVG;
+		x.addEventListener('click', closeInfo);
+		box.appendChild(x);
+
+		const icon = el('span', 'gift-info__icon');
+		icon.innerHTML = GIFT_SVG;
+		icon.appendChild(el('span', 'gift-info__q', '?'));
+		box.appendChild(icon);
+
+		const h = el('h2', 'gift-info__title', 'Prezent-niespodzianka czeka!');
+		h.id = 'gift-info-title';
+		box.appendChild(h);
+		const p = el('p', 'gift-info__text');
+		p.append('Zrób zakupy za min. ');
+		p.appendChild(el('b', '', min));
+		p.append(', a prezent odblokuje się sam w Twoim koszyku. Co to będzie? Zobaczysz po odblokowaniu!');
+		box.appendChild(p);
+
+		if (lastSt && lastSt.left && !lastSt.done) {
+			const left = el('p', 'gift-info__left');
+			left.append('Brakuje Ci jeszcze ');
+			left.appendChild(el('b', '', lastSt.left));
+			box.appendChild(left);
+			const bar = el('span', 'gift-prog__bar gift-info__bar');
+			const fill = el('span', 'gift-prog__fill');
+			fill.style.width = Math.max(4, Math.min(100, lastSt.pct | 0)) + '%';
+			bar.appendChild(fill);
+			box.appendChild(bar);
+		}
+
+		const go = el('a', 'btn btn--primary gift-info__go', 'Zobacz produkty');
+		go.href = href;
+		box.appendChild(go);
+
+		wrap.appendChild(box);
+		document.body.appendChild(wrap);
+		info = wrap;
+		document.addEventListener('keydown', onKey);
+		requestAnimationFrame(() => go.focus({ preventScroll: true }));
+	};
+
+	document.addEventListener('click', (e) => {
+		const cta = e.target.closest && e.target.closest('.surprise__tile--gift .surprise__cta');
+		if (!cta) return;
+		const t = cta.closest('.surprise__tile--gift');
+		if (t.classList.contains('is-revealed')) return; // Gift in the cart: go to the cart.
+		e.preventDefault();
+		showInfo(t, cta.getAttribute('href'));
+	});
+
 	/* Reading the cart --------------------------------------------------- */
 	let lastKey = '';
 
 	const handle = (st) => {
 		if (!st) return;
+		lastSt = st;
 		const key = [st.done, st.id, st.pct, st.text].join('|');
 		if (key === lastKey) return;
 		lastKey = key;
@@ -329,6 +408,7 @@
 		clearTimeout(timer);
 		timer = setTimeout(() => {
 			if (!hasCart()) {
+				lastSt = null;
 				put(window.sessionStorage, PREV, null);
 				tile(null);
 				return;

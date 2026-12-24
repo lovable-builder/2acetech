@@ -41,6 +41,7 @@ $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 		<div class="surprise<?php echo ( $wheel && $gift ) ? ' surprise--two' : ''; ?>">
 			<?php if ( $wheel ) : ?>
 				<div class="surprise__tile surprise__tile--daily" data-acepu-tile="<?php echo (int) $wheel[0]; ?>">
+					<span class="surprise__spark" aria-hidden="true"></span><span class="surprise__perf" aria-hidden="true"></span>
 					<span class="surprise__icon"><?php echo $gift_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 					<div class="surprise__body">
 						<p class="surprise__kicker"><?php esc_html_e( 'Surprise of the day', '2acetech' ); ?></p>
@@ -55,7 +56,7 @@ $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 				</div>
 			<?php endif; ?>
 			<?php if ( $gift ) : ?>
-				<div class="surprise__tile surprise__tile--gift">
+				<div class="surprise__tile surprise__tile--gift" data-gift-min="<?php echo esc_attr( ace_gift_plain_price( $gift['min'], array( 'decimals' => 0 ) ) ); ?>">
 					<?php // The gift stays a surprise until it lands in the cart: blurred photo, no name (not even in alt). ?>
 					<a class="surprise__media surprise__media--secret" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>" tabindex="-1" aria-hidden="true">
 						<?php echo $gift['product']->get_image( 'woocommerce_gallery_thumbnail', array( 'loading' => 'lazy', 'alt' => '', 'title' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
@@ -71,6 +72,7 @@ $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 						<p class="surprise__meta">Co to będzie? Zobaczysz w koszyku – dodamy go automatycznie.</p>
 						<a class="btn btn--dark surprise__cta" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>"><span class="surprise__long">Zobacz produkty</span><span class="surprise__short" aria-hidden="true">Odkryj</span></a>
 					</div>
+					<span class="surprise__spark" aria-hidden="true"></span><span class="surprise__perf" aria-hidden="true"></span>
 					<span class="surprise__deco" aria-hidden="true"><?php echo $gift_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 				</div>
 			<?php endif; ?>
