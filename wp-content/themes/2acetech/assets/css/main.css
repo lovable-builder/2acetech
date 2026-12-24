@@ -1789,7 +1789,31 @@ html.gift-pop-on { overflow: hidden; }
 
 /* Hero: flat dark background, one colour for the headline, plain button.
    ".chero .x": category-hero.css loads after this file, so these need one class more. */
-.chero .chero__slide[class] { background: #111114; }
+/* Glossy gradient per slide (owner request 2026-12-24): deep base, coloured light, a soft sheen. */
+.chero .chero__slide[class] { position: relative; isolation: isolate; padding-bottom: 112px; background: radial-gradient(55% 80% at 82% 18%, rgba(245, 5, 5, 0.42), transparent 62%), radial-gradient(50% 70% at 8% 100%, rgba(98, 60, 255, 0.34), transparent 66%), radial-gradient(35% 45% at 58% 60%, rgba(255, 110, 60, 0.16), transparent 70%), linear-gradient(135deg, #0c0c13 0%, #15101e 55%, #1c0a10 100%); }
+.chero .chero__slide.tone-steel[class] { background: radial-gradient(55% 80% at 82% 18%, rgba(70, 140, 255, 0.42), transparent 62%), radial-gradient(50% 70% at 8% 100%, rgba(0, 200, 190, 0.24), transparent 66%), radial-gradient(35% 45% at 58% 60%, rgba(140, 90, 255, 0.18), transparent 70%), linear-gradient(135deg, #0a0d16 0%, #0d1424 55%, #0b0f1c 100%); }
+.chero .chero__slide.tone-night[class] { background: radial-gradient(55% 80% at 82% 18%, rgba(220, 30, 120, 0.42), transparent 62%), radial-gradient(50% 70% at 8% 100%, rgba(245, 5, 5, 0.26), transparent 66%), radial-gradient(35% 45% at 58% 60%, rgba(120, 60, 255, 0.2), transparent 70%), linear-gradient(135deg, #0d0a12 0%, #1a0c1c 55%, #200612 100%); }
+.chero .chero__slide[class]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(115deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 32%, transparent 33%), linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 30%); pointer-events: none; }
+.chero .chero__slide[class]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent); }
+
+/* Pictures stay inside their area, so they never cover the category tabs. */
+.chero .chero__visual { height: clamp(300px, 30vw, 420px); min-height: 0; }
+.chero .chero__photo { border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.07), 0 30px 60px -24px rgba(0, 0, 0, 0.8); }
+.chero .chero__photo img { object-fit: contain; }
+.chero .chero__photo--1 { top: 0; right: 2%; width: auto; height: 100%; }
+.chero .chero__photo--2 { bottom: 4%; left: 6%; width: auto; height: 52%; border: 1px solid rgba(255, 255, 255, 0.5); }
+.chero .chero__photo--3 { top: 4%; left: 14%; width: auto; height: 36%; }
+
+/* Category tabs on a dark glass strip: readable over anything. */
+.chero .chero__dots { padding: 8px 18px; background: rgba(12, 12, 18, 0.45); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.chero .chero__dot { color: rgba(255, 255, 255, 0.72); }
+.chero .chero__dot.is-active { color: #fff; }
+.chero .chero__arrow { background: rgba(255, 255, 255, 0.1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+@media (max-width: 860px) {
+	.chero .chero__slide[class] { padding-bottom: 96px; }
+	.chero .chero__visual { height: 280px; }
+	.chero .chero__dots { padding: 8px 14px; }
+}
 .chero .chero__title em { color: inherit; }
 .chero .chero__btn { background: #fff; color: var(--ink); }
 .chero .chero__btn:hover { background: var(--accent); color: #fff; }
