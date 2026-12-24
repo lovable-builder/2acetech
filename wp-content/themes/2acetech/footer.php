@@ -24,12 +24,50 @@ $nl_band = is_front_page() && function_exists( 'ace_home_order' ) && in_array( '
 $nl_code = trim( (string) get_theme_mod( 'ace_newsletter_shortcode', '' ) );
 $nl_stat = isset( $_GET['subscribed'] ) ? sanitize_key( wp_unslash( $_GET['subscribed'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 
-// Payment methods: only the ones really switched on in WooCommerce.
-$pay = array();
+// Payment methods: only the ones really switched on in WooCommerce, shown as logos.
+// Logo files: assets/img/pay/ (official marks shipped with WooCommerce and WooCommerce Stripe).
+// Each: file, width, height (at 30 px tall), label. A method without a logo is shown as text.
+$pay      = array(); // Logos.
+$pay_text = array(); // Methods with no logo.
 if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
+	$logos = array(
+		'applepay'   => array( 'applepay.svg', 45, 30, 'Apple Pay' ),
+		'googlepay'  => array( 'googlepay.svg', 43, 30, 'Google Pay' ),
+		'blik'       => array( 'blik.svg', 48, 30, 'BLIK' ),
+		'p24'        => array( 'p24.svg', 30, 30, 'Przelewy24' ),
+		'visa'       => array( 'visa.svg', 48, 30, 'Visa' ),
+		'mastercard' => array( 'mastercard.svg', 48, 30, 'Mastercard' ),
+	);
+	$on = array();
 	foreach ( WC()->payment_gateways()->payment_gateways() as $gw ) {
-		if ( 'yes' === $gw->enabled ) {
-			$pay[] = wp_strip_all_tags( $gw->get_title() );
+		if ( 'yes' !== $gw->enabled ) {
+			continue;
+		}
+		switch ( $gw->id ) {
+			case 'stripe': // Cards; Apple Pay and Google Pay come with Stripe's express checkout.
+				$st = get_option( 'woocommerce_stripe_settings', array() );
+				if ( is_array( $st ) && ( 'yes' === ( $st['express_checkout'] ?? '' ) || 'yes' === ( $st['payment_request'] ?? '' ) ) ) {
+					$on[] = 'applepay';
+					$on[] = 'googlepay';
+				}
+				$on[] = 'visa';
+				$on[] = 'mastercard';
+				break;
+			case 'stripe_blik':
+				$on[] = 'blik';
+				break;
+			case 'stripe_p24':
+				$on[] = 'p24';
+				break;
+			case 'stripe_link': // Owner's choice: not shown.
+				break;
+			default:
+				$pay_text[] = wp_strip_all_tags( $gw->get_title() );
+		}
+	}
+	foreach ( array_keys( $logos ) as $k ) { // Fixed order.
+		if ( in_array( $k, $on, true ) ) {
+			$pay[] = $logos[ $k ];
 		}
 	}
 }
@@ -138,12 +176,15 @@ $mascot     = file_exists( ACE_DIR . '/assets/img/footer-panda.webp' );
 					<?php endif; ?>
 				</div>
 			<?php endif; ?>
-			<?php if ( $pay ) : ?>
+			<?php if ( $pay || $pay_text ) : ?>
 				<div class="footer__pay">
 					<p class="footer__pay-head"><?php echo ace_icon( 'lock', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Bezpieczne płatności</p>
-					<ul>
-						<?php foreach ( $pay as $name ) : ?>
-							<li><?php echo esc_html( $name ); ?></li>
+					<ul class="footer__pay-logos">
+						<?php foreach ( $pay as $l ) : ?>
+							<li><img src="<?php echo esc_url( ACE_URI . '/assets/img/pay/' . $l[0] ); ?>" width="<?php echo (int) $l[1]; ?>" height="<?php echo (int) $l[2]; ?>" alt="<?php echo esc_attr( $l[3] ); ?>" title="<?php echo esc_attr( $l[3] ); ?>" loading="lazy" decoding="async"></li>
+						<?php endforeach; ?>
+						<?php foreach ( $pay_text as $name ) : ?>
+							<li class="footer__pay-text"><?php echo esc_html( $name ); ?></li>
 						<?php endforeach; ?>
 					</ul>
 				</div>
