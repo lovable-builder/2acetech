@@ -2314,3 +2314,58 @@ body:has(.aceseas-bar) .topbar { display: none; }
 	.front .promo .promo__copy { position: static; margin: 0; padding: 8px 6px 10px; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 	.front .promo--dark:not(.promo--photo) .promo__copy { background: #17171b; }
 }
+
+/* Season coupons: the two coupons follow the occasion set in the 2ace-seasons plugin (body class
+   season-<id>). The daily coupon takes the season colour, the stars become the season's symbol and
+   a small tag names the occasion (template-parts/surprise.php). With no season on, nothing changes. */
+.has-season .surprise .surprise__tile--daily, .has-season.front .surprise .surprise__tile--daily {
+	background: radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--accent) 62%, #fff), var(--accent) 45%, var(--accent-dark));
+}
+.surprise__spark::before, .surprise__spark::after { content: var(--sp-glyph, "✦"); }
+.surprise__occasion {
+	position: absolute; top: 0; right: 18px; z-index: 1; pointer-events: none;
+	padding: 4px 10px 5px; border-radius: 0 0 9px 9px;
+	font-size: 0.66rem; font-weight: 800; line-height: 1.1; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+	color: var(--sp-tag-fg, var(--accent-dark)); background: var(--sp-tag-bg, #fff);
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+}
+.surprise__occasion::before { content: var(--sp-glyph, "✦"); margin-right: 5px; }
+.surprise__tile--gift .surprise__occasion { color: #fff; background: var(--accent); }
+@media (max-width: 760px) { .surprise__occasion { right: 12px; padding: 3px 8px 4px; font-size: 0.6rem; } }
+
+/* Christmas: green coupon with snowflakes, red tags. */
+.season-christmas .surprise { --sp-glyph: "❄"; --sp-tag-bg: #d71920; --sp-tag-fg: #fff; filter: drop-shadow(0 10px 22px rgba(10, 70, 30, 0.25)); }
+.season-christmas .surprise .surprise__tile--daily, .season-christmas.front .surprise .surprise__tile--daily {
+	background:
+		radial-gradient(circle at 85% 120%, rgba(255, 255, 255, 0.16) 0 22%, transparent 23%),
+		radial-gradient(circle at 20% 15%, #2f9a55, #17693a 45%, #0c3f22);
+}
+.season-christmas .surprise .surprise__tile--daily .surprise__cta { color: #17693a; }
+.season-christmas .surprise .surprise__tile--gift, .season-christmas.front .surprise .surprise__tile--gift {
+	border-color: #d71920;
+	background:
+		linear-gradient(90deg, transparent calc(100% - 46px), rgba(215, 25, 32, 0.9) calc(100% - 46px) calc(100% - 34px), transparent calc(100% - 34px)),
+		radial-gradient(circle at 80% 15%, #fff6d1, #ffe08a 55%, #ffc94a);
+}
+.season-christmas .surprise__tile--gift .surprise__spark::before, .season-christmas .surprise__tile--gift .surprise__spark::after { color: #fff; text-shadow: 0 0 6px #0c3f22; }
+/* New Year and Black Friday: night-black coupon with gold. */
+.season-newyear .surprise { --sp-glyph: "✷"; --sp-tag-bg: #d4a017; --sp-tag-fg: #111; }
+.season-blackfriday .surprise { --sp-glyph: "★"; --sp-tag-bg: #f5b400; --sp-tag-fg: #000; }
+.season-newyear .surprise .surprise__tile--daily, .season-newyear.front .surprise .surprise__tile--daily,
+.season-blackfriday .surprise .surprise__tile--daily, .season-blackfriday.front .surprise .surprise__tile--daily {
+	background: radial-gradient(circle at 20% 15%, #3a3a44, #16161c 50%, #050507);
+}
+.season-newyear .surprise .surprise__tile--daily .surprise__cta, .season-blackfriday .surprise .surprise__tile--daily .surprise__cta { color: #111; background: var(--accent); }
+.season-newyear .surprise__tile--daily .surprise__spark::before, .season-newyear .surprise__tile--daily .surprise__spark::after,
+.season-blackfriday .surprise__tile--daily .surprise__spark::before, .season-blackfriday .surprise__tile--daily .surprise__spark::after { color: var(--accent); text-shadow: 0 0 8px var(--accent); }
+/* Halloween: dark purple coupon with orange. */
+.season-halloween .surprise { --sp-glyph: "✶"; --sp-tag-bg: #ff7a00; --sp-tag-fg: #1a0b2e; }
+.season-halloween .surprise .surprise__tile--daily, .season-halloween.front .surprise .surprise__tile--daily {
+	background: radial-gradient(circle at 20% 15%, #5b2a86, #2d1250 50%, #12061f);
+}
+.season-halloween .surprise .surprise__tile--daily .surprise__cta { color: #2d1250; background: #ff9a33; }
+.season-halloween .surprise__tile--daily .surprise__spark::before, .season-halloween .surprise__tile--daily .surprise__spark::after { color: #ff9a33; text-shadow: 0 0 8px #ff7a00; }
+/* Hearts for Valentine's and Mother's Day, stars for the national days, a flower for Easter. */
+.season-valentine .surprise, .season-mothers .surprise { --sp-glyph: "♥"; }
+.season-independence .surprise, .season-constitution .surprise, .season-fathers .surprise, .season-cybermonday .surprise { --sp-glyph: "★"; }
+.season-easter .surprise { --sp-glyph: "✿"; }
