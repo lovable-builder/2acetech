@@ -23,9 +23,34 @@ try {
 	$order = ace_home_order();
 	$out['1: showcase in default order, featured rail not'] = in_array( 'showcase', $order, true ) && ! in_array( 'featured', $order, true );
 
-	// Showcase: no real savings and no sales -> only "Dla Ciebie" and "Nowości".
+	// Showcase, bento default (design audit 2026-12-24, section 7): tall card + grid + band, no repeats.
+	foreach ( array( 'Kabel', 'Lampka', 'Kubek', 'Mysz', 'Taśma', 'Ładowarka' ) as $i => $n ) { $ids[] = $mk( $n, 30 + $i * 5, $toys ); }
 	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
-	$out['2: showcase renders with grid and newest'] = false !== strpos( $h, 'showcase__grid' ) && false !== strpos( $h, 'Najnowsze produkty' ) && false !== strpos( $h, 'tallcard' );
+	$out['2b: bento: tall card, cards and band'] = false !== strpos( $h, 'bento-show' ) && false !== strpos( $h, 'tallcard--calm' ) && false !== strpos( $h, 'bento-band' ) && false !== strpos( $h, 'Zobacz wszystkie' );
+	preg_match_all( '~<a class="(?:tallcard[^"]*|bento-band__item)" href="([^"]+)"~', $h, $m1 );
+	preg_match_all( '~<article class="pcard[^"]*">.*?<a class="pcard__media" href="([^"]+)"~s', $h, $m2 );
+	$links = array_merge( $m1[1], $m2[1] );
+	$out['2b: bento: no product twice'] = count( $links ) >= 9 && count( $links ) === count( array_unique( $links ) );
+	$out['2b: bento: no empty stars'] = false === strpos( $h, '(0)' );
+	$out['2b: band default texts are Polish'] = false !== strpos( $h, 'Zobacz kolekcję' ) && false !== strpos( $h, 'Zabawki i gry' );
+	set_theme_mod( 'ace_band_on', false );
+	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
+	$out['2b: band can be switched off'] = false !== strpos( $h, 'bento-show--noband' ) && false === strpos( $h, 'bento-band__item' );
+	set_theme_mod( 'ace_band_on', true );
+	// Too few products: the plain grid.
+	foreach ( array_slice( $ids, 4 ) as $id ) { wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) ); }
+	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
+	$out['2c: under 5 grid products: plain grid, no bento'] = false === strpos( $h, 'bento-show' ) && false !== strpos( $h, 'showcase--full' );
+	foreach ( array_slice( $ids, 4 ) as $id ) { wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) ); }
+
+	// Plain grid layout.
+	set_theme_mod( 'ace_showcase_layout', 'grid' );
+	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
+	$out['2a: grid: full-width grid, no tall card, no tabs, link to the shop'] = false !== strpos( $h, 'showcase--full' ) && false === strpos( $h, 'tallcard' ) && false === strpos( $h, 'role="tablist"' ) && false !== strpos( $h, 'Zobacz wszystkie' );
+	$out['2a: grid: at most 8 products'] = substr_count( $h, 'class="pcard ' ) <= 8 && substr_count( $h, 'class="pcard ' ) >= 5;
+	// Tabs stay available behind the switch.
+	set_theme_mod( 'ace_show_tabs', true );
+	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
 	$out['2: tabs Dla Ciebie + Nowości'] = false !== strpos( $h, '>Dla Ciebie<' ) && false !== strpos( $h, '>Nowości<' );
 	$out['2: no Promocje tab without a real saving'] = false === strpos( $h, '>Promocje<' );
 	$out['2: no Bestsellery tab without sales'] = false === strpos( $h, '>Bestsellery<' );
@@ -37,10 +62,12 @@ try {
 	$out['3: Bestsellery tab once something has sold'] = false !== strpos( $h, '>Bestsellery<' );
 
 	// Editable texts; an empty field goes back to the default.
-	set_theme_mod( 'ace_txt_show', 'Hity sezonu' ); set_theme_mod( 'ace_txt_tab_mix', 'Wybrane' ); set_theme_mod( 'ace_txt_newest', '' );
+	set_theme_mod( 'ace_txt_show', 'Hity sezonu' ); set_theme_mod( 'ace_txt_tab_mix', 'Wybrane' );
 	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
 	$out['4: custom heading and tab name used'] = false !== strpos( $h, 'Hity sezonu' ) && false !== strpos( $h, '>Wybrane<' );
-	$out['4: empty field falls back to default'] = false !== strpos( $h, 'Najnowsze produkty' );
+	set_theme_mod( 'ace_txt_show', '' );
+	ob_start(); ace_render_home_section( 'showcase' ); $h = ob_get_clean();
+	$out['4: empty field falls back to default'] = false !== strpos( $h, '>' . ace_bento_text_defaults()['ace_txt_show'] . '<' );
 	set_theme_mod( 'ace_txt_cats', 'Działy' );
 	ob_start(); get_template_part( 'template-parts/top-bento' ); $top = ob_get_clean();
 	$out['4: top grid heading editable'] = false !== strpos( $top, 'Działy' ) && false !== strpos( $top, 'Polecamy w tym tygodniu' );
@@ -48,7 +75,7 @@ try {
 	// Customizer fields exist.
 	require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
 	$wpc = new WP_Customize_Manager(); do_action( 'customize_register', $wpc );
-	$need = array_merge( array_keys( ace_bento_text_defaults() ), array( 'ace_top_layout', 'ace_spot_product', 'ace_show_product', 'ace_show_title' ) );
+	$need = array_merge( array_keys( ace_bento_text_defaults() ), array( 'ace_top_layout', 'ace_spot_product', 'ace_show_product', 'ace_show_title', 'ace_showcase_layout', 'ace_show_image', 'ace_band_on', 'ace_band_image', 'ace_band_title', 'ace_band_cat', 'ace_band_p1', 'ace_band_p3' ) );
 	$miss = array_filter( $need, function ( $k ) use ( $wpc ) { return ! $wpc->get_control( $k ); } );
 	$out['5: all Customizer fields registered'] = ! $miss;
 	if ( $miss ) { $out['5: missing'] = implode( ',', $miss ); }

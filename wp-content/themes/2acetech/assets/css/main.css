@@ -1609,64 +1609,6 @@ h2[id] { scroll-margin-top: 110px; }
 .front .promo__title { font-size: clamp(1.25rem, 1.8vw, 1.6rem); }
 @media (max-width: 960px) { .front .promos--n3 { grid-template-columns: minmax(0, 1fr); } }
 
-/* Free gift tile: a secret, and loud about it ------------------------------ */
-.surprise__tile--gift, .front .surprise__tile--gift { position: relative; overflow: hidden; color: #fff; border: 0; background: linear-gradient(120deg, #1a1a2e, #3a0a0a 45%, var(--accent-dark)); box-shadow: 0 14px 34px rgba(245, 5, 5, 0.25); }
-.surprise__tile--gift::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%); transform: translateX(-120%); animation: gift-shine 3.2s ease-in-out infinite; }
-.surprise__tile--gift .surprise__kicker { color: #ffd34d; }
-.surprise__tile--gift .surprise__meta { color: rgba(255, 255, 255, 0.85); }
-.surprise__tile--gift .btn--dark { color: var(--accent-dark); background: #ffd34d; }
-.surprise__tile--gift .btn--dark:hover { background: #fff; }
-.surprise__media--secret { padding: 4px; background: conic-gradient(from var(--gift-a, 0deg), #ffd34d, var(--accent), #ff8a00, #ffd34d); animation: gift-spin 4s linear infinite; }
-.surprise__media--secret img { border-radius: 14px; background: #fff; }
-.surprise__media--secret::before { content: ""; position: absolute; inset: 4px; border-radius: 14px; background: #fff; z-index: 0; }
-.surprise__media--secret img, .surprise__secret { position: relative; z-index: 1; }
-.surprise__secret { position: absolute; animation: gift-pulse 1.6s ease-in-out infinite; }
-.surprise__tile--gift .surprise__media { width: 128px; height: 128px; }
-.surprise__deco { display: none; }
-.surprise:not(.surprise--two) .surprise__deco { display: block; margin-left: auto; margin-right: 4%; color: #ffd34d; filter: drop-shadow(0 6px 18px rgba(255, 211, 77, 0.45)); animation: gift-bounce 2.4s ease-in-out infinite; }
-.surprise__deco svg { width: 110px; height: 110px; }
-@keyframes gift-bounce { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(6deg); } }
-@media (max-width: 760px) { .surprise:not(.surprise--two) .surprise__deco { display: none; } .surprise__tile--gift .surprise__media { width: 96px; height: 96px; } }
-@property --gift-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-@keyframes gift-spin { to { --gift-a: 360deg; } }
-@keyframes gift-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-@keyframes gift-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25) rotate(-8deg); } }
-@media (prefers-reduced-motion: reduce) {
-	.surprise__tile--gift::after, .surprise__media--secret, .surprise__secret, .surprise__deco { animation: none !important; }
-}
-
-/* Home: promo tiles as liquid glass cards (photo fills the card, text on a frosted glass panel) */
-.front .promo { position: relative; display: block; overflow: hidden; aspect-ratio: 5 / 6; border-radius: 28px; color: #fff; background: #17171b; isolation: isolate; box-shadow: 0 18px 40px rgba(17, 17, 27, 0.16); }
-.front .promo:hover { color: #fff; transform: translateY(-4px); box-shadow: 0 26px 60px rgba(17, 17, 27, 0.22); }
-.front .promo__photo, .front .promo__art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; aspect-ratio: auto; background: linear-gradient(160deg, #2b2b33, #0f0f14); }
-.front .promo--light .promo__art { background: linear-gradient(160deg, #fff, #ececf2); }
-.front .promo__photo img, .front .promo__art img { width: 100%; height: 100%; max-height: none; object-fit: cover; transition: transform 0.9s var(--ease); }
-.front .promo__art { display: grid; place-items: center; padding-bottom: 38%; }
-.front .promo__art svg { width: 55%; height: auto; }
-.front .promo:hover .promo__photo img, .front .promo:hover .promo__art img { transform: scale(1.06); }
-.front .promo__photo::after, .front .promo__art::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(to top, rgba(10, 10, 15, 0.55), transparent); pointer-events: none; }
-.front .promo__copy {
-	position: absolute; left: 14px; right: 14px; bottom: 14px; overflow: hidden;
-	align-items: center; gap: 8px; padding: 20px 20px 22px; border-radius: 22px;
-	background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(22, 22, 30, 0.26));
-	-webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
-	border: 1px solid rgba(255, 255, 255, 0.45);
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.18);
-	text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
-}
-.front .promo--dark .promo__copy { background: linear-gradient(135deg, rgba(30, 30, 38, 0.5), rgba(30, 30, 38, 0.22)); }
-.front .promo__copy::before { content: ""; position: absolute; top: -60%; left: -30%; width: 60%; height: 220%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent); transform: rotate(18deg) translateX(-160%); transition: transform 0.9s var(--ease); pointer-events: none; }
-.front .promo:hover .promo__copy::before { transform: rotate(18deg) translateX(420%); }
-.front .promo__kicker { color: #fff; opacity: 0.9; }
-.front .promo__title { color: #fff; font-size: clamp(1.15rem, 1.6vw, 1.45rem); }
-.front .promo__cta, .front .promo--dark .promo__cta { margin-top: 4px; color: var(--ink); background: rgba(255, 255, 255, 0.92); text-shadow: none; box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(0, 0, 0, 0.15); }
-.front .promo:hover .promo__cta { color: #fff; background: var(--accent); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-	.front .promo__copy { background: rgba(20, 20, 26, 0.72); }
-}
-@media (max-width: 960px) { .front .promo { aspect-ratio: 4 / 3; } }
-@media (max-width: 520px) { .front .promo { aspect-ratio: 4 / 5; } }
-
 /* Free gift: progress card and the reveal (assets/js/gift-pop.js) --------- */
 .gift-note__bar { height: 10px; background: rgba(0, 0, 0, 0.06); }
 .gift-note__bar span,
@@ -1822,3 +1764,406 @@ html.gift-pop-on { overflow: hidden; }
 .surprise__media--secret img { transition: filter 0.8s ease, transform 0.8s var(--ease); }
 .surprise__tile--gift.is-revealed .surprise__media--secret img { filter: none; transform: none; object-fit: contain; }
 .surprise__tile--gift.is-revealed .surprise__secret { display: none; }
+
+/* ==========================================================================
+   Calm design (design audit 2026-12-24): one width, one rhythm, few radii,
+   no glows, no endless animation. Later rules win, so this block sits last.
+   ========================================================================== */
+:root {
+	--container: 1600px; /* Wide like the big Polish shops (owner, 2026-12-24): small side margins. */
+	--gutter: clamp(12px, 1.6vw, 24px);
+	--r-sm: 8px;
+	--r-md: 16px;
+	--section-y: 64px;
+}
+@media (max-width: 760px) { :root { --section-y: 40px; } }
+
+/* One vertical rhythm between home sections. */
+.front .section, .front .section--tight, .front .showcase-wrap { padding-block: calc(var(--section-y) / 2); }
+.front > .section:first-of-type { padding-top: var(--section-y); }
+.section__title { font-size: clamp(1.35rem, 2.2vw, 1.75rem); font-weight: 700; letter-spacing: -0.01em; }
+
+/* Buttons: no coloured glows, no jumping. */
+.btn, .chero__btn, .gift-pop__btn--main { box-shadow: none !important; }
+.btn:hover, .chero__btn:hover { transform: none; }
+
+/* Hero: flat dark background, one colour for the headline, plain button.
+   ".chero .x": category-hero.css loads after this file, so these need one class more. */
+/* Liquid glass hero (owner request 2026-12-24): coloured lights drift slowly on a layer behind a
+   frosted glass sheet that covers the whole banner, so they read as moving, blurred light. */
+.chero .chero__slide[class] { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 112px; background: #0e0e14; }
+.chero .chero__slide[class]::after {
+	content: ""; position: absolute; inset: -25%; z-index: -2; pointer-events: none;
+	background:
+		radial-gradient(circle at 78% 30%, rgba(245, 5, 5, 0.9) 0, rgba(245, 5, 5, 0.9) 11%, transparent 18%),
+		radial-gradient(circle at 60% 78%, rgba(255, 120, 60, 0.75) 0, rgba(255, 120, 60, 0.75) 8%, transparent 14%),
+		radial-gradient(circle at 18% 72%, rgba(98, 70, 255, 0.85) 0, rgba(98, 70, 255, 0.85) 12%, transparent 19%),
+		radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.22) 0, rgba(255, 255, 255, 0.22) 6%, transparent 11%);
+	animation: chero-lights 22s ease-in-out infinite alternate;
+	will-change: transform;
+}
+.chero .chero__slide.tone-steel[class]::after { background:
+		radial-gradient(circle at 78% 30%, rgba(60, 130, 255, 0.9) 0, rgba(60, 130, 255, 0.9) 11%, transparent 18%),
+		radial-gradient(circle at 60% 78%, rgba(0, 200, 190, 0.7) 0, rgba(0, 200, 190, 0.7) 8%, transparent 14%),
+		radial-gradient(circle at 18% 72%, rgba(140, 90, 255, 0.8) 0, rgba(140, 90, 255, 0.8) 12%, transparent 19%),
+		radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.22) 0, rgba(255, 255, 255, 0.22) 6%, transparent 11%); }
+.chero .chero__slide.tone-night[class]::after { background:
+		radial-gradient(circle at 78% 30%, rgba(220, 30, 120, 0.9) 0, rgba(220, 30, 120, 0.9) 11%, transparent 18%),
+		radial-gradient(circle at 60% 78%, rgba(245, 5, 5, 0.7) 0, rgba(245, 5, 5, 0.7) 8%, transparent 14%),
+		radial-gradient(circle at 18% 72%, rgba(120, 60, 255, 0.8) 0, rgba(120, 60, 255, 0.8) 12%, transparent 19%),
+		radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.22) 0, rgba(255, 255, 255, 0.22) 6%, transparent 11%); }
+.chero .chero__slide[class]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: rgba(14, 14, 20, 0.32); -webkit-backdrop-filter: blur(56px) saturate(170%); backdrop-filter: blur(56px) saturate(170%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+.chero .chero__slide:not(.is-active)::after { animation-play-state: paused; }
+html:not(.js) .chero .chero__slide::after { animation-play-state: running; }
+@keyframes chero-lights {
+	0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+	33% { transform: translate3d(-6%, 4%, 0) rotate(8deg) scale(1.05); }
+	66% { transform: translate3d(5%, -3%, 0) rotate(-6deg) scale(0.97); }
+	100% { transform: translate3d(-3%, -5%, 0) rotate(12deg) scale(1.04); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.chero .chero__slide[class]::after { filter: blur(60px); }
+	.chero .chero__slide[class]::before { background: rgba(14, 14, 20, 0.3); }
+}
+@media (prefers-reduced-motion: reduce) { .chero .chero__slide[class]::after { animation: none; } }
+.chero .chero__inner, .chero .chero__ui { padding-inline: var(--gutter); }
+
+/* Pictures stay inside their area, so they never cover the category tabs. */
+.chero .chero__visual { height: clamp(300px, 30vw, 420px); min-height: 0; }
+.chero .chero__photo { border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.07), 0 30px 60px -24px rgba(0, 0, 0, 0.8); }
+.chero .chero__photo img { object-fit: contain; }
+.chero .chero__photo--1 { top: 0; right: 2%; width: auto; height: 100%; }
+.chero .chero__photo--2 { bottom: 4%; left: 6%; width: auto; height: 52%; border: 1px solid rgba(255, 255, 255, 0.5); }
+.chero .chero__photo--3 { top: 4%; left: 14%; width: auto; height: 36%; }
+
+/* Category tabs on a dark glass strip: readable over anything. */
+.chero .chero__dots { padding: 8px 18px; background: rgba(12, 12, 18, 0.45); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.chero .chero__dot { color: rgba(255, 255, 255, 0.72); }
+.chero .chero__dot.is-active { color: #fff; }
+.chero .chero__arrow { background: rgba(255, 255, 255, 0.1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+@media (max-width: 860px) {
+	.chero .chero__slide[class] { padding-bottom: 96px; }
+	.chero .chero__visual { height: 280px; }
+	.chero .chero__dots { padding: 8px 14px; }
+}
+.chero .chero__title em { color: inherit; }
+.chero .chero__btn { background: #fff; color: var(--ink); }
+.chero .chero__btn:hover { background: var(--accent); color: #fff; }
+.chero .chero__dot-fill { background: #fff; }
+
+/* Trust strip: light and quiet, one line per item, as many columns as items. */
+.trust .trust__list { display: flex; }
+.trust .trust__item { flex: 1 1 0; min-width: 0; }
+.trust { background: var(--mist); color: var(--ink); border-block: 1px solid var(--line); }
+.trust__item { border-color: var(--line) !important; }
+.trust__icon { width: 40px; height: 40px; color: var(--ink); background: #fff; border-radius: var(--r-sm); }
+.trust__item small { display: none; }
+.trust__item strong { font-size: 0.95rem; font-weight: 600; }
+@media (max-width: 760px) {
+	.trust .trust__list { flex-direction: column; }
+	.trust__item { padding-block: 10px; border-left: 0 !important; padding-left: 0; }
+}
+
+/* Product cards: border instead of lift, calm image zoom. */
+.pcard { border-radius: var(--r-md); }
+.pcard:hover { transform: none; box-shadow: none; border-color: var(--ink); }
+.pcard:hover .pcard__media img, .pcard:hover .pcard__media svg { transform: scale(1.03); }
+.showcase .pcard { border-color: var(--line); }
+
+/* Polecane produkty: one full-width grid. */
+.showcase--full { grid-template-columns: minmax(0, 1fr); }
+.showcase--full .showcase__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 1024px) { .showcase--full .showcase__grid { gap: 16px; } }
+@media (max-width: 900px) { .showcase--full .showcase__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.showcase__all { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); text-decoration: none; }
+.showcase__all:hover { color: var(--accent); }
+
+/* Prices: one style everywhere (no small raised cents). */
+.bigprice__show { align-items: baseline; gap: 0; font-weight: 700; letter-spacing: -0.01em; }
+.bigprice__from { margin-right: 4px; }
+.bigprice__int { font-size: 1.25rem; }
+.bigprice__tail { flex-direction: row; gap: 4px; padding-top: 0; font-size: 1.25rem; line-height: 1; }
+
+/* Category photo tiles: photo on top, a plain label under it, the whole tile is the link. */
+.front .promos { gap: 24px; }
+.front .promo { border-radius: var(--r-md); background: #fff; border: 1px solid var(--line); box-shadow: none; transition: border-color 0.2s; }
+.front .promo:hover { transform: none; border-color: var(--ink); }
+.front .promo__photo img, .front .promo:hover .promo__photo img { transform: none; }
+.front .promo:hover .promo__photo img { transform: scale(1.03); }
+.front .promo__copy { padding: 16px 18px 18px; gap: 4px; }
+.front .promo__kicker { color: var(--muted); font-size: 0.75rem; }
+.front .promo__title { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.front .promo__cta { display: none; }
+@media (max-width: 960px) { .front .promos--n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .front .promo__copy { padding: 12px; } .front .promo__title { font-size: 0.95rem; } .front .promo__kicker { display: none; } }
+/* Phones: three small squares with just the category name. */
+@media (max-width: 520px) {
+	.front .promos--n3 { gap: 8px; }
+	.front .promo__photo, .front .promo__art { aspect-ratio: 1; }
+	.front .promo__copy { padding: 8px 6px 10px; }
+	.front .promo__kicker { display: block; margin: 0; color: var(--ink); font-size: 0.8rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+	.front .promo__title { display: none; }
+}
+
+/* Surprise band: the free gift and the daily wheel side by side, calm. The gift stays a secret
+   (blurred photo, "?") until it is in the cart. */
+.surprise__tile { border-radius: var(--r-md); }
+.surprise__tile--daily, .surprise__tile--gift, .front .surprise__tile--gift { color: var(--ink); background: #fff; border: 1px solid var(--line); box-shadow: none; }
+.surprise__tile--daily .surprise__icon { color: var(--accent); background: var(--accent-soft); animation: none !important; }
+.surprise__tile--daily .surprise__kicker, .surprise__tile--gift .surprise__kicker { color: var(--accent); opacity: 1; }
+.surprise__tile--daily .surprise__meta, .surprise__tile--gift .surprise__meta { color: var(--muted); opacity: 1; }
+.surprise__tile--daily .btn--primary { color: #fff; background: var(--ink); }
+.surprise__tile--daily .btn--primary:hover { color: #fff; background: var(--accent); }
+.surprise__media { border-radius: var(--r-md); background: var(--mist); }
+.surprise__media--secret { border: 2px dashed color-mix(in srgb, var(--accent) 55%, #fff); }
+.surprise__tile--gift.is-revealed .surprise__media--secret { border-style: solid; border-color: var(--line); }
+.surprise__deco { display: none !important; }
+
+.site-footer { padding-bottom: 72px; }
+
+/* During a season the seasonal bar replaces the black top bar: one bar above the header. */
+body:has(.aceseas-bar) .topbar { display: none; }
+
+/* ==========================================================================
+   Bento "Polecane produkty" (design audit 2026-12-24, section 7): a tall feature card, product
+   cards beside it, and a wide band (banner + 3 products of one category) under the cards.
+   Desktop 6 tracks, laptop 4, phone 2. The template always prints up to 6 grid cards and
+   3 band products; the hide rules below keep 9 products on screen without repeats.
+   ========================================================================== */
+.bento-show { display: grid; grid-template-columns: 1.5fr repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.bento-show > .tallcard { grid-column: 1; grid-row: 1 / span 2; }
+.bento-show > .pcard { min-width: 0; }
+.bento-show > .pcard:nth-of-type(n+6) { display: none; }
+.bento-show > .bento-band { grid-column: 2 / -1; grid-row: 2; }
+.bento-show--notall { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.bento-show--notall > .pcard:nth-of-type(6) { display: flex; }
+.bento-show--notall > .bento-band { grid-column: 1 / -1; }
+.bento-show--noband > .tallcard { grid-row: 1; }
+
+/* Tall card: flat mist, text on top, picture, price and one button. */
+.tallcard.tallcard--calm { align-items: stretch; justify-content: space-between; gap: 16px; padding: 32px 24px 24px; text-align: left; background: var(--mist); border-radius: var(--r-md); box-shadow: none; transform: none; }
+.tallcard--calm:hover { box-shadow: none; transform: none; }
+.tallcard--calm .tallcard__copy { display: flex; flex-direction: column; gap: 8px; }
+.tallcard--calm .tallcard__kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); }
+.tallcard--calm .tallcard__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 1.75rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+.tallcard--calm .tallcard__text { font-size: 1rem; color: var(--muted); }
+.tallcard--calm .tallcard__img { flex: 1; min-height: 0; margin: 0; }
+.tallcard--calm .tallcard__img img { max-height: 300px; }
+.tallcard--calm:hover .tallcard__img img { transform: scale(1.03); }
+.tallcard--calm .tallcard__foot { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.tallcard--calm .tallcard__price { display: flex; flex-direction: column; gap: 4px; }
+.tallcard--calm .tallcard__price .bigprice__int, .tallcard--calm .tallcard__price .bigprice__tail { font-size: 1.25rem; }
+.tallcard--calm .tallcard__cta { align-self: stretch; justify-content: center; min-height: 48px; margin: 0; padding: 0 24px; font-size: 1rem; font-weight: 600; }
+.tallcard--calm:hover .tallcard__cta { background: var(--accent); }
+
+/* Band: one white panel; banner on the left, products divided by thin lines. */
+.bento-band { display: grid; grid-template-columns: subgrid; min-height: 320px; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); }
+@supports not (grid-template-columns: subgrid) {
+	.bento-band { grid-template-columns: 2fr 1fr 1fr 1fr; column-gap: 16px; }
+	.bento-show--notall .bento-band { grid-template-columns: 3fr 1fr 1fr 1fr; }
+}
+.bento-band__banner { position: relative; isolation: isolate; display: flex; align-items: flex-end; grid-column: span 2; min-height: 100%; padding: 32px; color: #fff; text-decoration: none; background: #111114; }
+.bento-show--notall .bento-band__banner { grid-column: span 3; }
+.bento-band--n2 .bento-band__banner { grid-column: span 3; }
+.bento-band--n1 .bento-band__banner { grid-column: span 4; }
+.bento-show--notall .bento-band--n2 .bento-band__banner { grid-column: span 4; }
+.bento-show--notall .bento-band--n1 .bento-band__banner { grid-column: span 5; }
+.bento-band__photo { position: absolute; inset: 0; z-index: -2; }
+.bento-band__photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
+.bento-band--photo .bento-band__banner::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(11, 11, 13, 0.72) 0%, rgba(11, 11, 13, 0.2) 70%); }
+.bento-band__banner:hover .bento-band__photo img { transform: scale(1.03); }
+.bento-band__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 30ch; }
+.bento-band__logo img { width: auto; max-height: 28px; }
+.bento-band__kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.8); }
+.bento-band__title { font-size: 1.75rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; color: #fff; }
+.bento-band__cta { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 20px; font-size: 1rem; font-weight: 600; color: var(--ink); background: #fff; border-radius: 999px; transition: background 0.2s, color 0.2s; }
+.bento-band__banner:hover .bento-band__cta { color: #fff; background: var(--accent); }
+.bento-band__item { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 24px 16px; color: var(--ink); text-decoration: none; }
+.bento-band__item + .bento-band__item::before { content: ""; position: absolute; top: 24px; bottom: 24px; left: -8px; width: 1px; background: var(--line); }
+.bento-band__img { display: grid; place-items: center; height: 140px; margin-bottom: 6px; }
+.bento-band__img img { max-width: 100%; max-height: 140px; object-fit: contain; transition: transform 0.6s var(--ease); }
+.bento-band__item:hover .bento-band__img img { transform: scale(1.03); }
+.bento-band__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.875rem; font-weight: 500; line-height: 1.35; }
+.bento-band__item:hover .bento-band__name { text-decoration: underline; text-underline-offset: 3px; }
+.bento-band__price .bigprice__int, .bento-band__price .bigprice__tail { font-size: 1.25rem; }
+.bento-band__item .omnibus { margin-top: 0; font-size: 0.75rem; }
+.bento-band__item:focus-visible, .bento-band__banner:focus-visible, .tallcard--calm:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Laptop: 4 tracks, 6 cards in two rows of 3, the band across the whole width (2 products). */
+@media (max-width: 1199px) {
+	.bento-show { grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); }
+	.bento-show--notall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.bento-show > .pcard:nth-of-type(6) { display: flex; }
+	.bento-show[data-grid-n="5"] > .pcard:nth-of-type(5) { display: none; }
+	.bento-show > .bento-band { grid-column: 1 / -1; grid-row: 3; }
+	.bento-show--noband > .tallcard { grid-row: 1 / span 2; }
+	.bento-band .bento-band__banner { grid-column: span 2; }
+	.bento-band--n1 .bento-band__banner { grid-column: span 3; }
+	.bento-show--notall .bento-band .bento-band__banner { grid-column: span 1; }
+	.bento-show--notall .bento-band--n1 .bento-band__banner { grid-column: span 2; }
+	.bento-band .bento-band__item:nth-child(4) { display: none; }
+}
+@supports not (grid-template-columns: subgrid) {
+	@media (max-width: 1199px) { .bento-band, .bento-show--notall .bento-band { grid-template-columns: 2fr 1fr 1fr; } }
+}
+
+/* Phone: 2 tracks. Compact horizontal tall card, 4 cards, banner on top, 2 band products. */
+@media (max-width: 760px) {
+	.bento-show, .bento-show--notall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+	.bento-show > .tallcard, .bento-show--noband > .tallcard { grid-column: 1 / -1; grid-row: auto; }
+	.bento-show > .pcard:nth-of-type(n+5) { display: none; }
+	.bento-show[data-grid-n="5"] > .pcard:nth-of-type(5) { display: none; }
+	.bento-show > .bento-band, .bento-show--notall > .bento-band { grid-column: 1 / -1; grid-row: auto; }
+	.tallcard.tallcard--calm { display: grid; grid-template-columns: minmax(0, 1fr) 40%; grid-template-rows: auto 1fr; gap: 12px 16px; min-height: 220px; padding: 20px; }
+	.tallcard--calm .tallcard__copy { grid-column: 1; grid-row: 1; }
+	.tallcard--calm .tallcard__title { font-size: 1.25rem; }
+	.tallcard--calm .tallcard__text, .tallcard--calm .tallcard__price { display: none; }
+	.tallcard--calm .tallcard__img { grid-column: 2; grid-row: 1 / span 2; }
+	.tallcard--calm .tallcard__img img { max-height: 180px; }
+	.tallcard--calm .tallcard__foot { grid-column: 1; grid-row: 2; justify-content: flex-end; }
+	.tallcard--calm .tallcard__cta { align-self: flex-start; min-height: 44px; padding: 0 16px; font-size: 0.9375rem; white-space: nowrap; }
+	.bento-show .dealpill { max-width: 100%; }
+	.bento-show .dealpill__tag, .bento-show .dealpill__amt { padding: 4px 6px; font-size: 0.6875rem; }
+	.bento-band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: 0; }
+	.bento-band .bento-band__banner, .bento-show--notall .bento-band .bento-band__banner { grid-column: 1 / -1; aspect-ratio: 16 / 10; min-height: 0; padding: 20px; }
+	.bento-band__title { font-size: 1.375rem; }
+	.bento-band--n1 .bento-band__item { grid-column: 1 / -1; }
+	.bento-band__item { padding: 16px 12px; }
+	.bento-band .bento-band__item:nth-child(4) { display: none; }
+	.bento-band__item + .bento-band__item::before { top: 16px; bottom: 16px; left: 0; }
+	.bento-band__img { height: 120px; }
+	.bento-band__img img { max-height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.bento-band__photo img, .bento-band__img img, .tallcard--calm .tallcard__img img { transition: none; transform: none !important; }
+}
+
+/* ==========================================================================
+   Footer, light (owner request 2026-12-24, Electroprime-like): logo and social on top, a thin
+   line, three link columns, the newsletter card with payment methods, the panda on the right.
+   ========================================================================== */
+.site-footer--light { color: var(--muted); background: #fff; border-top: 1px solid var(--line); }
+.site-footer--light a { color: var(--muted); }
+.site-footer--light a:hover { color: var(--ink); }
+.footer__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding-block: 32px; border-bottom: 1px solid var(--line); }
+.site-footer--light .footer-logo img { height: clamp(32px, 6vw, 42px); }
+.footer__social { display: flex; align-items: center; gap: 12px; font-weight: 600; color: var(--ink); }
+.site-footer--light .social { display: flex; gap: 8px; margin: 0; }
+.site-footer--light .social a { display: grid; place-items: center; width: 36px; height: 36px; color: #fff; background: var(--ink); border-radius: 50%; transition: background 0.2s; }
+.site-footer--light .social a:hover { color: #fff; background: var(--accent); }
+.site-footer--light .footer__grid { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.7fr); gap: 32px 40px; padding-block: 48px; }
+.site-footer--light .footer__grid--mascot { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.7fr) 150px; }
+.site-footer--light .footer__col h2 { margin-bottom: 16px; font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.site-footer--light .footer__col .menu { gap: 12px; }
+.site-footer--light .footer__col a { font-size: 0.9375rem; }
+.site-footer--light .footer__col a:hover { padding-left: 0; text-decoration: underline; text-underline-offset: 3px; }
+.site-footer--light .footer__contact { gap: 12px; margin-bottom: 16px; font-size: 0.9375rem; }
+.site-footer--light .footer__contact .icon { color: var(--ink); }
+.site-footer--light .footer__tagline { margin: 0; font-size: 0.875rem; }
+.site-footer--light .footer__widgets, .site-footer--light .footer__widgets .widget__title { color: var(--ink); }
+.footer__side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.footer__nl { padding: 20px; background: var(--mist); border: 1px solid var(--line); border-radius: var(--r-md); }
+.footer__nl-head { display: flex; gap: 12px; margin: 0 0 16px; color: var(--ink); }
+.footer__nl-head .icon { flex: none; margin-top: 3px; }
+.footer__nl-head > span { display: flex; flex-direction: column; gap: 2px; }
+.footer__nl-head strong { font-size: 1.125rem; font-weight: 600; }
+.footer__nl-head span span { font-size: 0.875rem; color: var(--muted); }
+.footer__nl-form { display: flex; gap: 6px; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 999px; }
+.footer__nl-form input[type="email"] { flex: 1; min-width: 0; padding: 0 14px; font: inherit; color: var(--ink); background: transparent; border: 0; outline: 0; }
+.footer__nl-form:focus-within { border-color: var(--ink); }
+.footer__nl-form button { flex: none; min-height: 40px; padding: 0 18px; font: inherit; font-weight: 600; color: #fff; background: var(--ink); border: 0; border-radius: 999px; cursor: pointer; transition: background 0.2s; }
+.footer__nl-form button:hover { background: var(--accent); }
+.footer__nl-note, .footer__nl-msg { margin: 10px 0 0; font-size: 0.8125rem; }
+.footer__nl-msg { color: var(--ink); font-weight: 600; }
+.footer__nl-msg.is-error { color: var(--accent); }
+.footer__pay-head { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 1.0625rem; font-weight: 600; color: var(--ink); }
+.footer__pay ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.footer__pay li { padding: 6px 12px; font-size: 0.8125rem; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.site-footer--light .footer__mascot, .site-footer--light .footer__grid .footer__mascot { position: static; align-self: end; justify-self: end; height: 190px; width: auto; max-width: none; }
+.site-footer--light .footer__bar { color: var(--muted); background: #fff; border-top: 1px solid var(--line); }
+.site-footer--light .footer__bar-inner { justify-content: center; gap: 8px 24px; }
+.site-footer--light .footer__legal a, .site-footer--light .footer__legal .withdraw-link { color: var(--muted); }
+.site-footer--light .footer__legal .withdraw-link { font-weight: 600; color: var(--ink); }
+.site-footer--light .footer__seller { text-align: center; color: var(--muted); }
+@media (max-width: 1199px) {
+	.site-footer--light .footer__grid, .site-footer--light .footer__grid--mascot { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.footer__side { grid-column: 1 / span 2; }
+	.site-footer--light .footer__grid .footer__mascot { grid-column: 3; height: 160px; }
+}
+@media (max-width: 760px) {
+	.site-footer--light .footer__grid, .site-footer--light .footer__grid--mascot { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; padding-block: 32px; }
+	.site-footer--light .footer__col:nth-child(3), .footer__side { grid-column: 1 / -1; }
+	.site-footer--light .footer__grid .footer__mascot { display: none; }
+	.footer__top { padding-block: 24px; }
+}
+@media (max-width: 400px) { .footer__nl-form button { padding: 0 14px; } }
+
+/* ==========================================================================
+   Liquid glass (owner request 2026-12-24): one light, frosted material, used only where
+   something sits behind it to blur (photos, soft colour light, the page under the header).
+   ========================================================================== */
+:root {
+	--glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.44));
+	--glass-blur: blur(20px) saturate(180%);
+	--glass-edge: rgba(255, 255, 255, 0.75);
+	--glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.3), 0 8px 24px rgba(11, 11, 13, 0.08);
+	--glass-dark: linear-gradient(135deg, rgba(30, 30, 38, 0.55), rgba(11, 11, 13, 0.3));
+	--glass-light: radial-gradient(55% 45% at 22% 24%, rgba(245, 5, 5, 0.1), transparent 70%), radial-gradient(60% 55% at 82% 78%, rgba(60, 110, 230, 0.1), transparent 70%), var(--mist);
+}
+
+/* Header: frosted glass over the page while scrolling. */
+.site-header { background: rgba(255, 255, 255, 0.7); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-bottom-color: rgba(231, 231, 234, 0.7); }
+
+/* Category tiles: the whole product photo (no cropping) on soft colour light, the label on a
+   glass panel floating over the bottom of the tile. */
+.front .promo { position: relative; overflow: hidden; isolation: isolate; }
+.front .promo__photo, .front .promo__art { aspect-ratio: 5 / 4; background: var(--glass-light); }
+.front .promo--dark .promo__photo, .front .promo--dark .promo__art { background: radial-gradient(55% 45% at 25% 25%, rgba(245, 5, 5, 0.22), transparent 70%), #17171b; }
+.front .promo__photo img { box-sizing: border-box; width: 100%; height: 100%; padding: 6% 14% 30%; object-fit: contain; mix-blend-mode: multiply; }
+/* Drawn pictures sit above the glass label too. */
+.front .promo__art { box-sizing: border-box; padding: 6% 0 26%; }
+.front .promo__art img, .front .promo__art svg { max-height: 100%; }
+@media (max-width: 520px) { .front .promo__art { padding-bottom: 32%; } }
+/* Product photos have a white or grey background of their own: keep photo tiles light so it blends away. */
+.front .promo--photo.promo--dark { background: #fff; }
+.front .promo--photo.promo--dark .promo__photo { background: var(--glass-light); }
+.front .promo--photo.promo--dark .promo__copy { background: var(--glass-bg); border-color: var(--glass-edge); box-shadow: var(--glass-shadow); }
+.front .promo--photo.promo--dark .promo__title { color: var(--ink); }
+.front .promo--photo.promo--dark .promo__kicker { color: var(--muted); }
+.front .promo__copy {
+	position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 1;
+	padding: 12px 16px; border-radius: 12px;
+	background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+}
+.front .promo--dark .promo__copy { background: var(--glass-dark); border-color: rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.front .promo--dark .promo__title, .front .promo--dark .promo__kicker { color: #fff; }
+.front .promo:hover .promo__copy { border-color: #fff; }
+@media (max-width: 960px) { .front .promo__copy { left: 8px; right: 8px; bottom: 8px; padding: 8px 10px; } }
+@media (max-width: 520px) {
+	.front .promo__photo img { padding: 8% 10% 30%; }
+	.front .promo__copy { left: 6px; right: 6px; bottom: 6px; padding: 6px; border-radius: 8px; }
+}
+
+/* Tall feature card: soft colour light instead of a flat grey. */
+.tallcard.tallcard--calm { background: var(--glass-light); }
+.tallcard--calm .tallcard__img img { mix-blend-mode: multiply; }
+
+/* Banner band with a photo: the text sits on dark glass. */
+.bento-band--photo .bento-band__copy { padding: 20px; border-radius: 12px; background: var(--glass-dark); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+
+/* Footer: the newsletter card is glass over soft colour light. */
+.footer__side { position: relative; isolation: isolate; }
+.footer__side::before { content: ""; position: absolute; inset: -24px -12px auto; height: 220px; z-index: -1; background: radial-gradient(40% 55% at 18% 40%, rgba(245, 5, 5, 0.16), transparent 70%), radial-gradient(45% 60% at 85% 60%, rgba(60, 110, 230, 0.16), transparent 70%); filter: blur(8px); pointer-events: none; }
+.footer__nl { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-color: var(--glass-edge); box-shadow: var(--glass-shadow); }
+
+/* Back-to-top: dark glass. */
+.to-top { color: #fff; background: rgba(11, 11, 13, 0.55); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid rgba(255, 255, 255, 0.25); }
+.to-top:hover { background: var(--accent); }
+
+/* Without blur support the glass turns solid, so text stays readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.site-header { background: rgba(255, 255, 255, 0.97); }
+	.front .promo__copy, .footer__nl { background: rgba(255, 255, 255, 0.94); }
+	.front .promo--dark .promo__copy, .bento-band--photo .bento-band__copy { background: rgba(20, 20, 26, 0.85); }
+	.to-top { background: var(--ink); }
+}

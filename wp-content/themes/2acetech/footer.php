@@ -18,38 +18,50 @@ $social  = array(
 	'tiktok'    => array( get_theme_mod( 'ace_tiktok', '' ), 'TikTok' ),
 );
 ?>
-<footer class="site-footer">
-	<div class="container footer__grid">
-		<div class="footer__brand">
-			<?php ace_footer_logo(); ?>
-			<?php if ( file_exists( ACE_DIR . '/assets/img/footer-panda.webp' ) ) : ?>
-				<img class="footer__mascot" src="<?php echo esc_url( apply_filters( 'ace_footer_mascot_url', ACE_URI . '/assets/img/footer-panda.webp' ) ); ?>" width="131" height="195" alt="" loading="lazy" decoding="async">
-			<?php endif; ?>
-			<p class="footer__tagline"><?php echo esc_html( ace_text( 'ace_footer_tagline' ) ); ?></p>
+<?php
+// Newsletter card in the footer, unless the page already shows the big newsletter band.
+$nl_band = is_front_page() && function_exists( 'ace_home_order' ) && in_array( 'newsletter', ace_home_order(), true );
+$nl_code = trim( (string) get_theme_mod( 'ace_newsletter_shortcode', '' ) );
+$nl_stat = isset( $_GET['subscribed'] ) ? sanitize_key( wp_unslash( $_GET['subscribed'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 
-			<ul class="footer__contact">
-				<?php if ( $phone ) : ?>
-					<li><?php echo ace_icon( 'phone', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><a href="tel:<?php echo esc_attr( preg_replace( '/[^\d+]/', '', $phone ) ); ?>"><?php echo esc_html( $phone ); ?></a></li>
-				<?php endif; ?>
-				<?php if ( $email ) : ?>
-					<li><?php echo ace_icon( 'mail', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><a href="mailto:<?php echo esc_attr( $email ); ?>"><?php echo esc_html( $email ); ?></a></li>
-				<?php endif; ?>
-				<?php if ( $address ) : ?>
-					<li><?php echo ace_icon( 'pin', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><?php echo esc_html( $address ); ?></span></li>
-				<?php endif; ?>
-			</ul>
+// Payment methods: only the ones really switched on in WooCommerce.
+$pay = array();
+if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
+	foreach ( WC()->payment_gateways()->payment_gateways() as $gw ) {
+		if ( 'yes' === $gw->enabled ) {
+			$pay[] = wp_strip_all_tags( $gw->get_title() );
+		}
+	}
+}
+$has_social = (bool) array_filter( wp_list_pluck( $social, 0 ) );
+$mascot     = file_exists( ACE_DIR . '/assets/img/footer-panda.webp' );
+?>
+<footer class="site-footer site-footer--light">
+	<div class="container footer__top">
+		<?php
+		if ( has_custom_logo() ) {
+			echo str_replace( 'custom-logo-link', 'footer-logo', get_custom_logo() ); // phpcs:ignore WordPress.Security.EscapeOutput
+		} else {
+			echo ace_bundled_logo( 'logo.png', 'footer-logo' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		?>
+		<?php if ( $has_social ) : ?>
+			<div class="footer__social">
+				<span>Obserwuj nas</span>
+				<ul class="social">
+					<?php foreach ( $social as $key => $item ) : ?>
+						<?php if ( $item[0] ) : ?>
+							<li><a class="social--<?php echo esc_attr( $key ); ?>" href="<?php echo esc_url( $item[0] ); ?>" rel="noopener" target="_blank"><span class="screen-reader-text"><?php echo esc_html( $item[1] ); ?></span><?php echo ace_icon( $key, 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a></li>
+						<?php endif; ?>
+					<?php endforeach; ?>
+				</ul>
+			</div>
+		<?php endif; ?>
+	</div>
 
-			<ul class="social">
-				<?php foreach ( $social as $key => $item ) : ?>
-					<?php if ( $item[0] ) : ?>
-						<li><a href="<?php echo esc_url( $item[0] ); ?>" rel="noopener" target="_blank"><span class="screen-reader-text"><?php echo esc_html( $item[1] ); ?></span><?php echo ace_icon( $key, 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a></li>
-					<?php endif; ?>
-				<?php endforeach; ?>
-			</ul>
-		</div>
-
+	<div class="container footer__grid<?php echo $mascot ? ' footer__grid--mascot' : ''; ?>">
 		<nav class="footer__col" aria-labelledby="footer-shop">
-			<h2 id="footer-shop"><?php esc_html_e( 'Shop', '2acetech' ); ?></h2>
+			<h2 id="footer-shop">Sklep</h2>
 			<?php
 			wp_nav_menu(
 				array(
@@ -66,7 +78,7 @@ $social  = array(
 		</nav>
 
 		<nav class="footer__col" aria-labelledby="footer-help">
-			<h2 id="footer-help"><?php esc_html_e( 'Customer care', '2acetech' ); ?></h2>
+			<h2 id="footer-help">Obsługa klienta</h2>
 			<?php
 			wp_nav_menu(
 				array(
@@ -82,14 +94,70 @@ $social  = array(
 			?>
 		</nav>
 
-		<?php if ( is_active_sidebar( 'footer-widgets' ) ) : ?>
-			<div class="footer__col footer__widgets"><?php dynamic_sidebar( 'footer-widgets' ); ?></div>
+		<div class="footer__col">
+			<h2>Kontakt</h2>
+			<ul class="footer__contact">
+				<?php if ( $phone ) : ?>
+					<li><?php echo ace_icon( 'phone', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><a href="tel:<?php echo esc_attr( preg_replace( '/[^\d+]/', '', $phone ) ); ?>"><?php echo esc_html( $phone ); ?></a></li>
+				<?php endif; ?>
+				<?php if ( $email ) : ?>
+					<li><?php echo ace_icon( 'mail', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><a href="mailto:<?php echo esc_attr( $email ); ?>"><?php echo esc_html( $email ); ?></a></li>
+				<?php endif; ?>
+				<?php if ( $address ) : ?>
+					<li><?php echo ace_icon( 'pin', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><?php echo esc_html( $address ); ?></span></li>
+				<?php endif; ?>
+			</ul>
+			<p class="footer__tagline"><?php echo esc_html( ace_text( 'ace_footer_tagline' ) ); ?></p>
+			<?php if ( is_active_sidebar( 'footer-widgets' ) ) : ?>
+				<div class="footer__widgets"><?php dynamic_sidebar( 'footer-widgets' ); ?></div>
+			<?php endif; ?>
+		</div>
+
+		<div class="footer__side">
+			<?php if ( ! $nl_band ) : ?>
+				<div class="footer__nl" id="newsletter">
+					<p class="footer__nl-head"><?php echo ace_icon( 'mail', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Nowości i promocje</strong><span>Premiery i okazje prosto na Twój e-mail.</span></span></p>
+					<?php if ( $nl_code ) : ?>
+						<?php echo do_shortcode( wp_kses_post( $nl_code ) ); ?>
+					<?php else : ?>
+						<form class="footer__nl-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<input type="hidden" name="action" value="ace_newsletter">
+							<?php wp_nonce_field( 'ace_newsletter', 'ace_nl_nonce' ); ?>
+							<div class="hp" aria-hidden="true"><label>Website <input type="text" name="ace_website" tabindex="-1" autocomplete="off"></label></div>
+							<label class="screen-reader-text" for="ace-fnl-email">Adres e-mail</label>
+							<input id="ace-fnl-email" type="email" name="ace_email" required placeholder="Twój adres e-mail" autocomplete="email">
+							<button type="submit">Zapisuję się</button>
+						</form>
+						<?php if ( 'ok' === $nl_stat ) : ?>
+							<p class="footer__nl-msg" role="status">Dziękujemy, jesteś na liście.</p>
+						<?php elseif ( $nl_stat ) : ?>
+							<p class="footer__nl-msg is-error" role="alert">Podaj poprawny adres e-mail i spróbuj ponownie.</p>
+						<?php else : ?>
+							<p class="footer__nl-note">Z subskrypcji możesz zrezygnować w każdej chwili.</p>
+						<?php endif; ?>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
+			<?php if ( $pay ) : ?>
+				<div class="footer__pay">
+					<p class="footer__pay-head"><?php echo ace_icon( 'lock', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Bezpieczne płatności</p>
+					<ul>
+						<?php foreach ( $pay as $name ) : ?>
+							<li><?php echo esc_html( $name ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				</div>
+			<?php endif; ?>
+		</div>
+
+		<?php if ( $mascot ) : ?>
+			<img class="footer__mascot" src="<?php echo esc_url( apply_filters( 'ace_footer_mascot_url', ACE_URI . '/assets/img/footer-panda.webp' ) ); ?>" width="131" height="195" alt="" loading="lazy" decoding="async">
 		<?php endif; ?>
 	</div>
 
 	<div class="footer__bar">
 		<div class="container footer__bar-inner">
-			<p>&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> <?php echo esc_html( rtrim( '' !== trim( (string) get_theme_mod( 'ace_seller', '' ) ) ? trim( (string) get_theme_mod( 'ace_seller', '' ) ) : get_bloginfo( 'name' ), '.' ) ); ?>. <?php esc_html_e( 'All rights reserved.', '2acetech' ); ?></p>
+			<p>&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> <?php echo esc_html( rtrim( '' !== trim( (string) get_theme_mod( 'ace_seller', '' ) ) ? trim( (string) get_theme_mod( 'ace_seller', '' ) ) : get_bloginfo( 'name' ), '.' ) ); ?>. Wszelkie prawa zastrzeżone.</p>
 			<p class="footer__legal">
 				<?php
 				echo implode( '', ace_footer_legal_links() ); // phpcs:ignore WordPress.Security.EscapeOutput

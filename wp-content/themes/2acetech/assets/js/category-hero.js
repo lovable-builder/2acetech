@@ -19,7 +19,8 @@
 	if (!track || slides.length < 2) return;
 
 	const INTERVAL = 6500;
-	const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	// Slides change only when the visitor asks, unless autoplay is switched on (Customize > Landing page).
+	const reduce = !root.hasAttribute('data-chero-auto') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 	root.style.setProperty('--chero-ms', INTERVAL + 'ms');
 	document.documentElement.classList.add('js');
 

@@ -17,7 +17,7 @@ if ( ! $total ) {
 }
 $tones = array_keys( ace_tone_choices() );
 ?>
-<section class="chero" data-chero aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Product categories', '2acetech' ); ?>">
+<section class="chero" data-chero<?php echo get_theme_mod( 'ace_chero_auto', false ) ? ' data-chero-auto' : ''; ?> aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Product categories', '2acetech' ); ?>">
 	<div class="chero__track" data-chero-track tabindex="0">
 		<?php foreach ( $slides as $i => $slide ) : ?>
 			<?php
@@ -40,7 +40,7 @@ $tones = array_keys( ace_tone_choices() );
 								<?php endforeach; ?>
 							</ul>
 						<?php endif; ?>
-						<a class="btn chero__btn" href="<?php echo esc_url( $slide['url'] ); ?>"><?php echo esc_html( sprintf( /* translators: %s: category name. */ __( 'Shop: %s', '2acetech' ), $slide['name'] ) ); ?><?php echo ace_icon( 'arrow', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
+						<a class="btn chero__btn" href="<?php echo esc_url( $slide['url'] ); ?>">Zobacz kolekcję<?php echo ace_icon( 'arrow', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
 					</div>
 
 					<div class="chero__visual">
