@@ -2299,3 +2299,18 @@ body:has(.aceseas-bar) .topbar { display: none; }
 .footer__pay .footer__pay-logos img { display: block; width: auto; height: 30px; border-radius: 5px; box-shadow: 0 0 0 1px var(--line); }
 .footer__pay .footer__pay-logos .footer__pay-text { padding: 6px 10px; line-height: 1.2; background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); white-space: nowrap; }
 @media (max-width: 400px) { .footer__pay .footer__pay-logos { gap: 6px; } .footer__pay .footer__pay-logos img { height: 26px; } }
+
+/* Category tiles (owner, 2026-12-24): the whole photo sits above the glass label, never under it.
+   --pl = room kept free at the bottom for the label (label height + its margin + a small gap). */
+.front .promo__photo { position: relative; --pl: 96px; }
+.front .promo__photo img { position: absolute; top: 5%; left: 8%; width: 84%; height: calc(95% - var(--pl)); padding: 0; object-fit: contain; }
+@media (min-width: 961px) and (max-width: 1199px) { .front .promo__photo { --pl: 112px; } }
+@media (max-width: 960px) { .front .promo__photo { --pl: 80px; } }
+/* Phones: tiles are small, so the label sits under the photo instead of over it. */
+@media (max-width: 760px) {
+	.front .promo__photo { --pl: 0px; }
+	.front .promo__photo img { top: 6%; left: 6%; width: 88%; height: 88%; }
+	.front .promo__art { padding-bottom: 6%; }
+	.front .promo .promo__copy { position: static; margin: 0; padding: 8px 6px 10px; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+	.front .promo--dark:not(.promo--photo) .promo__copy { background: #17171b; }
+}
