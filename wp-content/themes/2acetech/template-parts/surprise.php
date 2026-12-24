@@ -44,12 +44,12 @@ $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 					<span class="surprise__icon"><?php echo $gift_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 					<div class="surprise__body">
 						<p class="surprise__kicker"><?php esc_html_e( 'Surprise of the day', '2acetech' ); ?></p>
-						<h2 class="surprise__title"><?php esc_html_e( 'Spin the wheel and get your discount', '2acetech' ); ?></h2>
+						<h2 class="surprise__title"><span class="surprise__long"><?php esc_html_e( 'Spin the wheel and get your discount', '2acetech' ); ?></span><span class="surprise__short" aria-hidden="true">Koło rabatów</span></h2>
 						<p class="surprise__meta surprise__new"><?php esc_html_e( 'Once a day · No account needed', '2acetech' ); ?></p>
 						<p class="surprise__meta surprise__done"><?php esc_html_e( 'Today\'s surprise is yours. Come back tomorrow for the next one!', '2acetech' ); ?></p>
 						<a class="btn btn--primary surprise__cta" href="#acepu-<?php echo (int) $wheel[0]; ?>">
-							<span class="surprise__new"><?php esc_html_e( 'Check your surprise', '2acetech' ); ?></span>
-							<span class="surprise__done"><?php esc_html_e( 'See your code', '2acetech' ); ?></span>
+							<span class="surprise__new"><span class="surprise__long"><?php esc_html_e( 'Check your surprise', '2acetech' ); ?></span><span class="surprise__short" aria-hidden="true">Zakręć</span></span>
+							<span class="surprise__done"><span class="surprise__long"><?php esc_html_e( 'See your code', '2acetech' ); ?></span><span class="surprise__short" aria-hidden="true">Twój kod</span></span>
 						</a>
 					</div>
 				</div>
@@ -64,13 +64,12 @@ $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 					<div class="surprise__body">
 						<p class="surprise__kicker">Prezent gratis</p>
 						<h2 class="surprise__title">
-							<?php
-							/* translators: %s: minimum order value. */
-							echo esc_html( sprintf( 'Prezent-niespodzianka do zamówień od %s', ace_gift_plain_price( $gift['min'], array( 'decimals' => 0 ) ) ) );
-							?>
+							<?php $min = ace_gift_plain_price( $gift['min'], array( 'decimals' => 0 ) ); ?>
+							<span class="surprise__long"><?php echo esc_html( sprintf( 'Prezent-niespodzianka do zamówień od %s', $min ) ); ?></span>
+							<span class="surprise__short" aria-hidden="true"><?php echo esc_html( sprintf( 'Prezent od %s', $min ) ); ?></span>
 						</h2>
 						<p class="surprise__meta">Co to będzie? Zobaczysz w koszyku – dodamy go automatycznie.</p>
-						<a class="btn btn--dark surprise__cta" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Zobacz produkty</a>
+						<a class="btn btn--dark surprise__cta" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>"><span class="surprise__long">Zobacz produkty</span><span class="surprise__short" aria-hidden="true">Odkryj</span></a>
 					</div>
 					<span class="surprise__deco" aria-hidden="true"><?php echo $gift_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 				</div>

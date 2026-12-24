@@ -2193,27 +2193,34 @@ body:has(.aceseas-bar) .topbar { display: none; }
 	.chero .chero__ui { bottom: 14px; }
 }
 
-/* Phones (owner, 2026-12-24): promises and gift tiles take little height so products show sooner.
-   Promises: a 2 x 2 grid of small items. Tiles: one slim row each, icon + title + round arrow button. */
-@media (max-width: 760px) {
-	.trust .trust__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding-block: 6px; }
-	.trust .trust__item { gap: 8px; padding: 6px 0 !important; border: 0 !important; }
-	.trust .trust__icon { width: 30px; height: 30px; border-radius: 8px; }
-	.trust .trust__icon svg { width: 18px; height: 18px; }
-	.trust .trust__item strong { font-size: 0.76rem; line-height: 1.2; }
+/* Short labels: shown only on phones (desktop keeps the full wording). */
+.trust__short, .surprise__short { display: none; }
 
-	.surprise:has(.surprise__tile) { gap: 10px; }
-	.section--tight:has(> .container > .surprise) { padding-block: 12px; }
-	.surprise .surprise__tile { gap: 12px; padding: 10px 12px; border-radius: 16px; }
-	.surprise .surprise__icon, .surprise .surprise__media { width: 48px; height: 48px; border-radius: 12px; }
-	.surprise .surprise__icon svg { width: 26px; height: 26px; }
-	.surprise .surprise__secret { font-size: 1.5rem; }
-	.surprise .surprise__deco { display: none; }
-	.surprise .surprise__body { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
-	.surprise .surprise__kicker { grid-column: 1; margin: 0 0 2px; font-size: 0.66rem; }
-	.surprise .surprise__title { grid-column: 1; margin: 0; font-size: 0.92rem; line-height: 1.25; }
-	.surprise .surprise__meta { display: none !important; }
-	.surprise .surprise__cta { grid-column: 2; grid-row: 1 / span 2; position: relative; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; }
-	.surprise .surprise__cta > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-	.surprise .surprise__cta::after { content: "→"; font-size: 1.1rem; line-height: 1; }
+/* Phones (owner, 2026-12-24): promises in one row with short wording; the two surprise tiles are
+   squares side by side with one short button, and the whole square is clickable. */
+@media (max-width: 760px) {
+	.trust__long, .surprise__long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	.trust__short, .surprise__short { display: inline; }
+	.trust .trust__item strong.trust__short { display: block; }
+
+	.trust .trust__list { display: flex; flex-direction: row; gap: 8px; padding-block: 10px; }
+	.trust .trust__item { flex: 1 1 0; min-width: 0; gap: 6px; padding: 0 !important; border: 0 !important; justify-content: center; }
+	.trust .trust__icon { width: 26px; height: 26px; border-radius: 7px; }
+	.trust .trust__icon svg { width: 16px; height: 16px; }
+	.trust .trust__item strong { font-size: 0.72rem; line-height: 1.2; font-weight: 600; }
+
+	.section--tight:has(> .container > .surprise) { padding-block: 14px; }
+	.surprise.surprise--two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+	.surprise .surprise__tile { position: relative; flex-direction: column; justify-content: center; text-align: center; gap: 10px; padding: 14px 10px; border-radius: 18px; }
+	.surprise--two .surprise__tile { aspect-ratio: 1; }
+	.surprise .surprise__icon, .surprise .surprise__media { width: 56px; height: 56px; border-radius: 16px; }
+	.surprise .surprise__icon { border-radius: 50%; }
+	.surprise .surprise__icon svg { width: 30px; height: 30px; }
+	.surprise .surprise__secret { font-size: 1.7rem; }
+	.surprise .surprise__deco, .surprise .surprise__kicker, .surprise .surprise__meta { display: none !important; }
+	.surprise .surprise__body { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+	.surprise .surprise__title { margin: 0; font-size: 1rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+	.surprise .surprise__cta, .surprise .surprise__cta:hover { position: static; transform: none; min-height: 0; padding: 8px 20px; font-size: 0.85rem; }
+	/* The button's area covers the whole square, so a tap anywhere opens it. */
+	.surprise .surprise__cta::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 18px; }
 }
