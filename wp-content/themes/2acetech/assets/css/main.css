@@ -1817,3 +1817,8 @@ html.gift-pop-on { overflow: hidden; }
 	.gift-pop__card.is-open .gift-pop__rays { animation: none; }
 	.gift-pop__reveal { transition: none; }
 }
+
+/* Gift tile once the gift is in the cart (gift-pop.js adds .is-revealed) */
+.surprise__media--secret img { transition: filter 0.8s ease, transform 0.8s var(--ease); }
+.surprise__tile--gift.is-revealed .surprise__media--secret img { filter: none; transform: none; object-fit: contain; }
+.surprise__tile--gift.is-revealed .surprise__secret { display: none; }

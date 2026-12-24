@@ -255,6 +255,50 @@
 		}
 	};
 
+	/* The home tile: no more secret once the gift is in the cart --------- */
+	// The page may come from the cache, so the tile is switched here, in the visitor's browser.
+	const tile = (st) => {
+		const t = document.querySelector('.surprise__tile--gift');
+		if (!t) return;
+		const parts = {
+			kicker: t.querySelector('.surprise__kicker'),
+			title: t.querySelector('.surprise__title'),
+			meta: t.querySelector('.surprise__meta'),
+			cta: t.querySelector('.surprise__cta'),
+			img: t.querySelector('.surprise__media img'),
+		};
+		if (!t.dataset.orig) { // Remember the secret version, to go back if the cart drops below the value.
+			t.dataset.orig = JSON.stringify({
+				kicker: parts.kicker ? parts.kicker.textContent : '',
+				title: parts.title ? parts.title.textContent : '',
+				meta: parts.meta ? parts.meta.textContent : '',
+				cta: parts.cta ? parts.cta.textContent : '',
+				href: parts.cta ? parts.cta.getAttribute('href') : '',
+				src: parts.img ? parts.img.getAttribute('src') : '',
+				srcset: parts.img ? parts.img.getAttribute('srcset') || '' : '',
+			});
+		}
+		const o = JSON.parse(t.dataset.orig);
+		const on = !!(st && st.done && st.id);
+		const set = (n, v) => { if (n) n.textContent = v; };
+		t.classList.toggle('is-revealed', on);
+		set(parts.kicker, on ? 'Prezent odblokowany!' : o.kicker);
+		set(parts.title, on ? st.name : o.title);
+		set(parts.meta, on ? 'GRATIS – już czeka w Twoim koszyku.' : o.meta);
+		if (parts.cta) {
+			parts.cta.textContent = on ? 'Zobacz koszyk' : o.cta;
+			parts.cta.setAttribute('href', on && cfg.cart ? cfg.cart : o.href);
+		}
+		if (parts.img) {
+			if (on && st.img) { parts.img.removeAttribute('srcset'); parts.img.setAttribute('src', st.img); parts.img.alt = st.name; }
+			else if (!on) {
+				parts.img.setAttribute('src', o.src);
+				if (o.srcset) parts.img.setAttribute('srcset', o.srcset);
+				parts.img.alt = '';
+			}
+		}
+	};
+
 	/* Reading the cart --------------------------------------------------- */
 	let lastKey = '';
 
@@ -263,6 +307,7 @@
 		const key = [st.done, st.id, st.pct, st.text].join('|');
 		if (key === lastKey) return;
 		lastKey = key;
+		tile(st);
 		if (st.done && st.id) {
 			put(window.sessionStorage, PREV, '100');
 			if (get(window.localStorage, SEEN) !== String(st.id)) {
@@ -284,6 +329,7 @@
 		timer = setTimeout(() => {
 			if (!hasCart()) {
 				put(window.sessionStorage, PREV, null);
+				tile(null);
 				return;
 			}
 			const url = cfg.api + (cfg.api.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now();
