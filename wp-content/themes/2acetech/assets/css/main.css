@@ -2292,3 +2292,10 @@ body:has(.aceseas-bar) .topbar { display: none; }
 @keyframes gi-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes gi-pop { from { opacity: 0; transform: translateY(18px) scale(0.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .gift-info, .gift-info__box, .gift-info__icon { animation: none !important; } }
+
+/* Footer payment logos (owner, 2026-12-24): one row of official marks instead of text chips. */
+.footer__pay .footer__pay-logos { flex-wrap: nowrap; align-items: center; gap: 8px; }
+.footer__pay .footer__pay-logos li { padding: 0; background: none; border: 0; border-radius: 0; line-height: 0; }
+.footer__pay .footer__pay-logos img { display: block; width: auto; height: 30px; border-radius: 5px; box-shadow: 0 0 0 1px var(--line); }
+.footer__pay .footer__pay-logos .footer__pay-text { padding: 6px 10px; line-height: 1.2; background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); white-space: nowrap; }
+@media (max-width: 400px) { .footer__pay .footer__pay-logos { gap: 6px; } .footer__pay .footer__pay-logos img { height: 26px; } }
