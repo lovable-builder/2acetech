@@ -1789,12 +1789,30 @@ html.gift-pop-on { overflow: hidden; }
 
 /* Hero: flat dark background, one colour for the headline, plain button.
    ".chero .x": category-hero.css loads after this file, so these need one class more. */
-/* Glossy gradient per slide (owner request 2026-12-24): deep base, coloured light, a soft sheen. */
-.chero .chero__slide[class] { position: relative; isolation: isolate; padding-bottom: 112px; background: radial-gradient(55% 80% at 82% 18%, rgba(245, 5, 5, 0.42), transparent 62%), radial-gradient(50% 70% at 8% 100%, rgba(98, 60, 255, 0.34), transparent 66%), radial-gradient(35% 45% at 58% 60%, rgba(255, 110, 60, 0.16), transparent 70%), linear-gradient(135deg, #0c0c13 0%, #15101e 55%, #1c0a10 100%); }
-.chero .chero__slide.tone-steel[class] { background: radial-gradient(55% 80% at 82% 18%, rgba(70, 140, 255, 0.42), transparent 62%), radial-gradient(50% 70% at 8% 100%, rgba(0, 200, 190, 0.24), transparent 66%), radial-gradient(35% 45% at 58% 60%, rgba(140, 90, 255, 0.18), transparent 70%), linear-gradient(135deg, #0a0d16 0%, #0d1424 55%, #0b0f1c 100%); }
-.chero .chero__slide.tone-night[class] { background: radial-gradient(55% 80% at 82% 18%, rgba(220, 30, 120, 0.42), transparent 62%), radial-gradient(50% 70% at 8% 100%, rgba(245, 5, 5, 0.26), transparent 66%), radial-gradient(35% 45% at 58% 60%, rgba(120, 60, 255, 0.2), transparent 70%), linear-gradient(135deg, #0d0a12 0%, #1a0c1c 55%, #200612 100%); }
-.chero .chero__slide[class]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(115deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 32%, transparent 33%), linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 30%); pointer-events: none; }
-.chero .chero__slide[class]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent); }
+/* Liquid glass hero (owner request 2026-12-24): coloured orbs on a dark base, and one big rounded
+   panel of frosted glass over them. Outside the panel the orbs are sharp; through it, blurred. */
+.chero .chero__slide[class] { position: relative; isolation: isolate; padding-bottom: 112px; background:
+	radial-gradient(circle at 86% 22%, rgba(245, 5, 5, 0.85) 0, rgba(245, 5, 5, 0.85) 9%, transparent 9.2%),
+	radial-gradient(circle at 70% 92%, rgba(255, 120, 60, 0.7) 0, rgba(255, 120, 60, 0.7) 7%, transparent 7.2%),
+	radial-gradient(circle at 6% 88%, rgba(98, 70, 255, 0.75) 0, rgba(98, 70, 255, 0.75) 10%, transparent 10.2%),
+	radial-gradient(circle at 34% 8%, rgba(255, 255, 255, 0.16) 0, rgba(255, 255, 255, 0.16) 5%, transparent 5.2%),
+	#0e0e14; }
+.chero .chero__slide.tone-steel[class] { background:
+	radial-gradient(circle at 86% 22%, rgba(60, 130, 255, 0.85) 0, rgba(60, 130, 255, 0.85) 9%, transparent 9.2%),
+	radial-gradient(circle at 70% 92%, rgba(0, 200, 190, 0.6) 0, rgba(0, 200, 190, 0.6) 7%, transparent 7.2%),
+	radial-gradient(circle at 6% 88%, rgba(140, 90, 255, 0.7) 0, rgba(140, 90, 255, 0.7) 10%, transparent 10.2%),
+	radial-gradient(circle at 34% 8%, rgba(255, 255, 255, 0.16) 0, rgba(255, 255, 255, 0.16) 5%, transparent 5.2%),
+	#0b0e16; }
+.chero .chero__slide.tone-night[class] { background:
+	radial-gradient(circle at 86% 22%, rgba(220, 30, 120, 0.85) 0, rgba(220, 30, 120, 0.85) 9%, transparent 9.2%),
+	radial-gradient(circle at 70% 92%, rgba(245, 5, 5, 0.6) 0, rgba(245, 5, 5, 0.6) 7%, transparent 7.2%),
+	radial-gradient(circle at 6% 88%, rgba(120, 60, 255, 0.7) 0, rgba(120, 60, 255, 0.7) 10%, transparent 10.2%),
+	radial-gradient(circle at 34% 8%, rgba(255, 255, 255, 0.16) 0, rgba(255, 255, 255, 0.16) 5%, transparent 5.2%),
+	#100b14; }
+.chero .chero__slide[class]::before { content: ""; position: absolute; inset: 14px; z-index: -1; border-radius: 28px; background: rgba(20, 20, 28, 0.38); -webkit-backdrop-filter: blur(48px) saturate(160%); backdrop-filter: blur(48px) saturate(160%); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 20px 60px rgba(0, 0, 0, 0.35); pointer-events: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .chero .chero__slide[class]::before { background: rgba(20, 20, 28, 0.86); } }
+.chero .chero__inner, .chero .chero__ui { padding-inline: calc(var(--gutter) + clamp(20px, 3vw, 44px)); }
+@media (max-width: 860px) { .chero .chero__slide[class]::before { inset: 8px; border-radius: 20px; } .chero .chero__inner, .chero .chero__ui { padding-inline: calc(var(--gutter) + 12px); } }
 
 /* Pictures stay inside their area, so they never cover the category tabs. */
 .chero .chero__visual { height: clamp(300px, 30vw, 420px); min-height: 0; }
