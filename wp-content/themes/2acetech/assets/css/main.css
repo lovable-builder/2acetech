@@ -2210,17 +2210,85 @@ body:has(.aceseas-bar) .topbar { display: none; }
 	.trust .trust__item strong { font-size: 0.72rem; line-height: 1.2; font-weight: 600; }
 
 	.section--tight:has(> .container > .surprise) { padding-block: 14px; }
-	.surprise.surprise--two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-	.surprise .surprise__tile { position: relative; flex-direction: column; justify-content: center; text-align: center; gap: 10px; padding: 14px 10px; border-radius: 18px; }
-	.surprise--two .surprise__tile { aspect-ratio: 1; }
-	.surprise .surprise__icon, .surprise .surprise__media { width: 56px; height: 56px; border-radius: 16px; }
+	/* Two slim coupons, one under the other: stub with the icon, tear line, title, one short button. */
+	.surprise.surprise--two { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	.surprise .surprise__tile { gap: 22px; min-height: 92px; padding: 12px 14px 12px 14px; border-radius: 18px; }
+	.surprise .surprise__icon, .surprise .surprise__media { width: 50px; height: 50px; border-radius: 14px; }
 	.surprise .surprise__icon { border-radius: 50%; }
-	.surprise .surprise__icon svg { width: 30px; height: 30px; }
-	.surprise .surprise__secret { font-size: 1.7rem; }
-	.surprise .surprise__deco, .surprise .surprise__kicker, .surprise .surprise__meta { display: none !important; }
-	.surprise .surprise__body { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-	.surprise .surprise__title { margin: 0; font-size: 1rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-	.surprise .surprise__cta, .surprise .surprise__cta:hover { position: static; transform: none; min-height: 0; padding: 8px 20px; font-size: 0.85rem; }
-	/* The button's area covers the whole square, so a tap anywhere opens it. */
-	.surprise .surprise__cta::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 18px; }
+	.surprise .surprise__icon svg { width: 28px; height: 28px; }
+	.surprise .surprise__secret { font-size: 1.6rem; }
+	.surprise .surprise__deco, .surprise .surprise__meta { display: none !important; }
+	.surprise .surprise__body { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+	.surprise .surprise__kicker { grid-column: 1; margin: 0 0 3px; font-size: 0.64rem; }
+	.surprise .surprise__title { grid-column: 1; margin: 0; font-size: 1.05rem; line-height: 1.2; }
+	.surprise .surprise__cta, .surprise .surprise__cta:hover { grid-column: 2; grid-row: 1 / span 2; position: static; transform: none; min-height: 0; padding: 9px 18px; font-size: 0.85rem; }
+	/* The button's area covers the whole coupon, so a tap anywhere opens it. */
+	.surprise .surprise__cta::before { content: ""; position: absolute; inset: 0; z-index: 2; }
 }
+
+/* Surprise tiles that shine (owner, 2026-12-24): festive colours, a coupon shape
+   and twinkling sparkles (the light sweep was removed at the owner's request), so the two tiles read as a surprise and are not missed. */
+.surprise .surprise__tile { position: relative; overflow: hidden; isolation: isolate; }
+/* Coupon shape: half-circle cut-outs top and bottom at the tear line (--perf from the left edge). */
+.surprise .surprise__tile {
+	--perf: 118px;
+	-webkit-mask: radial-gradient(circle 12px at var(--perf) 0, transparent 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 12px at var(--perf) 100%, transparent 97%, #000) bottom / 100% 51% no-repeat;
+	mask: radial-gradient(circle 12px at var(--perf) 0, transparent 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 12px at var(--perf) 100%, transparent 97%, #000) bottom / 100% 51% no-repeat;
+}
+.surprise .surprise__tile--gift { --perf: 141px; }
+.surprise__perf { position: absolute; top: 16px; bottom: 16px; left: calc(var(--perf) - 1px); z-index: -1; border-left: 2px dashed rgba(255, 255, 255, 0.55); pointer-events: none; }
+.surprise__tile--gift .surprise__perf { border-color: rgba(160, 100, 0, 0.35); }
+.surprise { filter: drop-shadow(0 10px 22px rgba(160, 20, 0, 0.22)); }
+@media (max-width: 760px) { .surprise .surprise__tile, .surprise .surprise__tile--gift { --perf: 77px; } }
+.surprise .surprise__tile--daily, .front .surprise .surprise__tile--daily {
+	color: #fff; border: 0;
+	background: radial-gradient(circle at 20% 15%, #ff6a5a, #f00 45%, #a80000);
+}
+.surprise .surprise__tile--daily .surprise__icon { background: rgba(255, 255, 255, 0.2); color: #fff; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.1); }
+.surprise .surprise__tile--daily .surprise__cta { color: var(--accent); background: #fff; }
+.surprise .surprise__tile--daily .surprise__kicker, .surprise .surprise__tile--daily .surprise__title, .surprise .surprise__tile--daily .surprise__meta { color: #fff; }
+.surprise .surprise__tile--daily .surprise__kicker { opacity: 0.9; }
+.surprise .surprise__tile--daily .surprise__meta { opacity: 0.85; }
+.surprise .surprise__tile--gift, .front .surprise .surprise__tile--gift {
+	color: var(--ink); border: 1px solid #ffd34d;
+	background: radial-gradient(circle at 80% 15%, #fff6d1, #ffe08a 55%, #ffc94a);
+}
+.surprise .surprise__tile--gift .surprise__media { box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.45); animation: gp-bob 1.6s ease-in-out infinite; }
+.surprise .surprise__tile--gift .surprise__secret { color: var(--accent); }
+/* Sparkles: three little stars that twinkle in turn. */
+.surprise__spark { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.surprise__spark::before, .surprise__spark::after {
+	content: "✦"; position: absolute; font-size: 16px; line-height: 1; color: #fff;
+	text-shadow: 0 0 8px rgba(255, 255, 255, 0.9); animation: sp-twinkle 2.2s ease-in-out infinite;
+}
+.surprise__spark::before { top: 12%; right: 14%; }
+.surprise__spark::after { bottom: 16%; left: 12%; font-size: 11px; animation-delay: 1.1s; }
+.surprise__tile--gift .surprise__spark::before, .surprise__tile--gift .surprise__spark::after { color: #fff; text-shadow: 0 0 8px #ff9d00; }
+@keyframes sp-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) {
+	.surprise__spark::before, .surprise__spark::after, .surprise .surprise__tile--gift .surprise__media { animation: none !important; }
+}
+
+/* Gift tile tap: the card that explains how to unlock the gift (assets/js/gift-pop.js). */
+.gift-info { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; background: rgba(10, 10, 20, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: gi-fade 0.25s ease both; }
+.gift-info.is-leaving { animation: gi-fade 0.25s ease reverse forwards; }
+.gift-info__box {
+	position: relative; width: min(380px, 100%); padding: 28px 22px 22px; text-align: center; color: #fff; border-radius: 24px;
+	background: linear-gradient(135deg, #1a1a2e, #3a0a0a 60%, var(--accent-dark));
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 211, 77, 0.4);
+	animation: gi-pop 0.4s var(--ease) both;
+}
+.gift-info__x { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; color: #fff; background: rgba(255, 255, 255, 0.1); border: 0; border-radius: 50%; cursor: pointer; }
+.gift-info__x svg, .gift-info__icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gift-info__icon { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 14px; color: var(--ink); background: #ffd34d; border-radius: 50%; box-shadow: 0 0 0 8px rgba(255, 211, 77, 0.18), 0 0 30px rgba(255, 211, 77, 0.5); animation: gp-bob 1.4s ease-in-out infinite; }
+.gift-info__icon svg { width: 36px; height: 36px; }
+.gift-info__q { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 28px; height: 28px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 50%; box-shadow: 0 0 0 3px #1a1a2e; }
+.gift-info__title { margin: 0 0 8px; font-size: 1.3rem; line-height: 1.25; color: #fff; }
+.gift-info__text { margin: 0 0 14px; font-size: 0.95rem; line-height: 1.5; opacity: 0.88; }
+.gift-info__text b, .gift-info__left b { color: #ffd34d; white-space: nowrap; }
+.gift-info__left { margin: 0 0 6px; font-weight: 700; }
+.gift-info__bar { margin: 0 0 18px; }
+.gift-info__go { width: 100%; justify-content: center; }
+@keyframes gi-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gi-pop { from { opacity: 0; transform: translateY(18px) scale(0.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gift-info, .gift-info__box, .gift-info__icon { animation: none !important; } }
