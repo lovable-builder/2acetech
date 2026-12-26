@@ -2076,6 +2076,9 @@ body:has(.aceseas-bar) .topbar { display: none; }
 .footer__nl-head span span { font-size: 0.875rem; color: var(--muted); }
 .footer__nl-form { display: flex; gap: 6px; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 999px; }
 .footer__nl-form input[type="email"] { flex: 1; min-width: 0; padding: 0 14px; font: inherit; color: var(--ink); background: transparent; border: 0; outline: 0; }
+/* Shop pages style every e-mail field (.woocommerce input[type="email"]): not this one, it sits inside the pill. */
+.site-footer .footer__nl-form input[type="email"],
+.site-footer .footer__nl-form input[type="email"]:focus { padding: 0 14px; background: transparent; border: 0; border-radius: 0; box-shadow: none; outline: 0; }
 .footer__nl-form:focus-within { border-color: var(--ink); }
 .footer__nl-form button { flex: none; min-height: 40px; padding: 0 18px; font: inherit; font-weight: 600; color: #fff; background: var(--ink); border: 0; border-radius: 999px; cursor: pointer; transition: background 0.2s; }
 .footer__nl-form button:hover { background: var(--accent); }
