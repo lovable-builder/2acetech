@@ -323,6 +323,73 @@ function ace_checkout_steps() {
 }
 
 /**
+ * Empty cart: our own design in place of the WooCommerce patterns (dots
+ * separator, "Nowe w sklepie" grid with its own buttons). The block cart keeps
+ * this markup and shows it whenever the cart is (or becomes) empty.
+ *
+ * @param string $html  Rendered block.
+ * @param array  $block Block data.
+ * @return string
+ */
+function ace_empty_cart_block( $html, $block ) {
+	if ( empty( $block['blockName'] ) || 'woocommerce/empty-cart-block' !== $block['blockName'] ) {
+		return $html;
+	}
+
+	$products = ace_get_products( 'best', 8 );
+	if ( count( $products ) < 4 ) {
+		$products = ace_get_products( 'featured', 8 );
+	}
+	if ( count( $products ) < 4 ) {
+		$products = ace_get_products( 'mix', 8 );
+	}
+	$cats   = ace_category_list( 6 );
+	$mascot = apply_filters( 'ace_footer_mascot_url', ACE_URI . '/assets/img/footer-panda.webp' );
+	$shop   = ace_shop_url();
+
+	ob_start();
+	?>
+	<div data-block-name="woocommerce/empty-cart-block" class="wp-block-woocommerce-empty-cart-block">
+		<div class="ace-empty">
+			<div class="ace-empty__hero">
+				<div class="ace-empty__art" aria-hidden="true">
+					<span class="ace-empty__glow"></span>
+					<img class="ace-empty__img" src="<?php echo esc_url( $mascot ); ?>" alt="" width="135" height="200" loading="lazy" decoding="async">
+				</div>
+				<div class="ace-empty__copy">
+					<h2 class="ace-empty__title">Twój koszyk jest pusty</h2>
+					<p class="ace-empty__text">Nic straconego. Zajrzyj do sklepu i wybierz coś dla siebie.</p>
+					<a class="ace-empty__btn" href="<?php echo esc_url( $shop ); ?>">Przejdź do sklepu</a>
+					<?php if ( $cats ) : ?>
+						<ul class="ace-empty__cats" aria-label="Kategorie">
+							<?php foreach ( $cats as $cat ) : ?>
+								<li><a href="<?php echo esc_url( is_wp_error( $cat['url'] ) ? $shop : $cat['url'] ); ?>"><?php echo esc_html( $cat['label'] ); ?></a></li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+				</div>
+			</div>
+			<?php if ( $products ) : ?>
+				<div class="ace-empty__picks">
+					<div class="ace-empty__head">
+						<h2 class="ace-empty__h">Może Cię zainteresować</h2>
+						<a class="ace-empty__more" href="<?php echo esc_url( $shop ); ?>">Zobacz wszystkie</a>
+					</div>
+					<div class="ace-empty__grid">
+						<?php foreach ( $products as $item ) : ?>
+							<div class="ace-empty__item"><?php ace_product_card( $item ); ?></div>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endif; ?>
+		</div>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+add_filter( 'render_block', 'ace_empty_cart_block', 10, 2 );
+
+/**
  * Styles for cart, checkout, confirmation and account pages.
  */
 function ace_flow_assets() {
