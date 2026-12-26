@@ -137,6 +137,73 @@ body .wc-block-components-order-summary-item__quantity span { color: #fff !impor
 .wc-block-grid__product-title { font-weight: 700; }
 .wc-block-grid__product-price { font-weight: 800; }
 
+/* Empty cart: our own design (inc/woocommerce.php ace_empty_cart_block) */
+.wp-block-woocommerce-empty-cart-block:has(.ace-empty) { padding-block: 8px 24px; text-align: left; }
+.ace-empty__hero {
+	position: relative;
+	display: grid;
+	grid-template-columns: 220px minmax(0, 1fr);
+	align-items: center;
+	gap: 32px;
+	padding: 34px 40px;
+	border-radius: 24px;
+	background: radial-gradient(circle at 12% 20%, #fff 0, color-mix(in srgb, var(--accent) 7%, #fff) 45%, color-mix(in srgb, var(--accent) 13%, #fff) 100%);
+	border: 1px solid color-mix(in srgb, var(--accent) 14%, #fff);
+	overflow: hidden;
+}
+.ace-empty__art { position: relative; display: grid; place-items: center; height: 200px; }
+.ace-empty__glow { position: absolute; width: 180px; height: 180px; border-radius: 50%; background: #fff; box-shadow: 0 18px 50px color-mix(in srgb, var(--accent) 18%, transparent); }
+.ace-empty .ace-empty__img { position: relative; height: 180px; width: auto; animation: art-bob 3.2s ease-in-out infinite; }
+.ace-empty__title { margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; line-height: 1.15; color: var(--ink); }
+.ace-empty__text { margin: 0 0 20px; color: var(--muted); font-size: 1.02rem; }
+.wc-block-cart .ace-empty__btn,
+.ace-empty__btn {
+	display: inline-flex; align-items: center; justify-content: center;
+	min-height: 52px; padding: 0 30px; border-radius: 999px;
+	background: var(--accent); color: #fff; font-weight: 800; text-decoration: none;
+	box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 30%, transparent);
+	transition: background 0.2s, transform 0.2s var(--ease);
+}
+.wc-block-cart .ace-empty__btn:hover, .ace-empty__btn:hover { background: var(--accent-dark); color: #fff; transform: translateY(-2px); }
+.ace-empty__cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+.ace-empty__cats a {
+	display: inline-block; padding: 8px 14px; border-radius: 999px;
+	background: #fff; border: 1px solid var(--line); color: var(--ink);
+	font-size: 0.88rem; font-weight: 700; text-decoration: none; transition: border-color 0.2s, color 0.2s;
+}
+.ace-empty__cats a:hover { border-color: var(--accent); color: var(--accent); }
+.ace-empty__picks { margin-top: 40px; }
+.ace-empty__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.ace-empty__h { margin: 0; font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 800; }
+.ace-empty__more { color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.ace-empty__more:hover { color: var(--accent); }
+.ace-empty__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.ace-empty__item { min-width: 0; }
+.ace-empty__item .pcard { height: 100%; }
+/* The page's content-link style (red, underlined) must not reach the cards. */
+.ace-empty .pcard__title a { color: var(--ink); text-decoration: none; }
+.ace-empty .pcard__title a:hover { color: var(--accent); }
+@media (max-width: 960px) {
+	.ace-empty__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.ace-empty__item:nth-child(n+7) { display: none; }
+}
+@media (max-width: 760px) {
+	.ace-empty__hero { grid-template-columns: 1fr; gap: 6px; padding: 22px 18px 24px; text-align: center; border-radius: 20px; }
+	.ace-empty__art { height: 132px; }
+	.ace-empty__glow { width: 120px; height: 120px; }
+	.ace-empty .ace-empty__img { height: 116px; }
+	.ace-empty__text { margin-bottom: 16px; font-size: 0.96rem; }
+	.wc-block-cart .ace-empty__btn, .ace-empty__btn { width: 100%; }
+	.ace-empty__cats { justify-content: center; margin-top: 16px; }
+	.ace-empty__cats a { padding: 7px 12px; font-size: 0.82rem; }
+	.ace-empty__picks { margin-top: 28px; }
+	.ace-empty__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+	.ace-empty .pcard:not(.is-demo) .pcard__body { padding: 12px 8px 14px; }
+	.ace-empty .dealpill { max-width: 100%; }
+	.ace-empty .dealpill__tag, .ace-empty .dealpill__amt { padding: 4px 6px; font-size: 0.6875rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ace-empty .ace-empty__img { animation: none; } }
+
 /* Order confirmation (blocks) -------------------------------------------- */
 
 .wc-block-order-confirmation-status { margin-bottom: 28px; padding: 26px 28px; background: #eefaf2; border: 1px solid #bfe7cd; border-radius: var(--radius); }
