@@ -338,10 +338,7 @@ function ace_empty_cart_block( $html, $block ) {
 
 	$products = ace_get_products( 'best', 8 );
 	if ( count( $products ) < 4 ) {
-		$products = ace_get_products( 'featured', 8 );
-	}
-	if ( count( $products ) < 4 ) {
-		$products = ace_get_products( 'mix', 8 );
+		$products = ace_starred_first( 8 );
 	}
 	$cats   = ace_category_list( 6 );
 	$mascot = apply_filters( 'ace_footer_mascot_url', ACE_URI . '/assets/img/footer-panda.webp' );

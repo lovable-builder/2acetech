@@ -64,10 +64,8 @@ $gift_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 $side_items = function_exists( 'ace_get_products' ) ? ace_get_products( 'best', 10 ) : array();
 $side_best  = count( $side_items ) >= 3;
 if ( ! $side_best ) {
-	$side_items = function_exists( 'ace_get_products' ) ? ace_get_products( 'featured', 10 ) : array();
-	if ( count( $side_items ) < 4 && function_exists( 'ace_get_products' ) ) {
-		$side_items = ace_get_products( 'mix', 10 ); // Too few starred products: a mix of every category.
-	}
+	// Starred products (WooCommerce ★) first, in any number, topped up with a mix of every category.
+	$side_items = function_exists( 'ace_starred_first' ) ? ace_starred_first( 10 ) : array();
 }
 $side_title = $side_best ? 'Bestsellery' : 'Polecamy';
 $side_uid   = wp_unique_id( 'sbest-' );
