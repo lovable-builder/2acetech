@@ -75,10 +75,24 @@ $side_url   = function_exists( 'ace_shop_url' ) ? ace_shop_url() : home_url( '/'
 if ( $side_best ) {
 	$side_url = add_query_arg( 'orderby', 'popularity', $side_url );
 }
-$side_new = array();
-if ( $side_items && function_exists( 'ace_get_products' ) ) {
-	$side_new = array_slice( array_filter( ace_get_products( 'latest', 3 ), static function ( $p ) { return $p instanceof WC_Product; } ), 0, 3 );
-}
+// Picture under a single coupon: the panda mascot (the season's one while a season is on,
+// through the same filter as the footer) and a greeting for the occasion.
+$art_greet = array(
+	'christmas'    => array( 'Wesołych Świąt!', 'Ciepłych i spokojnych dni życzy zespół 2ACE Tech' ),
+	'newyear'      => array( 'Szczęśliwego Nowego Roku!', 'Samych dobrych zakupów w nowym roku' ),
+	'valentine'    => array( 'Szczęśliwych Walentynek!', 'Znajdź prezent dla swojej drugiej połówki' ),
+	'easter'       => array( 'Wesołych Świąt Wielkanocnych!', 'Smacznego jajka życzy zespół 2ACE Tech' ),
+	'halloween'    => array( 'Halloween w 2ACE Tech', 'Cukierek albo… niespodzianka dnia!' ),
+	'blackfriday'  => array( 'Black Friday w 2ACE Tech', 'Sprawdź swój rabat dnia powyżej' ),
+	'cybermonday'  => array( 'Cyber Monday w 2ACE Tech', 'Sprawdź swój rabat dnia powyżej' ),
+	'independence' => array( 'Święto Niepodległości', 'Biało-czerwone pozdrowienia od zespołu 2ACE Tech' ),
+	'constitution' => array( 'Święto Konstytucji 3 Maja', 'Majówkowe pozdrowienia od zespołu 2ACE Tech' ),
+	'mothers'      => array( 'Wszystkiego najlepszego, Mamo!', 'Znajdź prezent na Dzień Matki' ),
+	'fathers'      => array( 'Wszystkiego najlepszego, Tato!', 'Znajdź prezent na Dzień Ojca' ),
+);
+$art_key  = ( ! empty( $season ) && isset( $art_greet[ $season['id'] ] ) ) ? $season['id'] : '';
+$art_text = $art_key ? $art_greet[ $art_key ] : array( 'Miło Cię widzieć!', 'Codziennie nowa niespodzianka od zespołu 2ACE Tech' );
+$art_img  = apply_filters( 'ace_footer_mascot_url', ACE_URI . '/assets/img/footer-panda.webp' );
 ?>
 <section class="section section--tight<?php echo $side_items ? ' sbest' : ''; ?>" data-reveal aria-label="<?php esc_attr_e( 'Daily surprise and free gift', '2acetech' ); ?>">
 	<div class="container<?php echo $side_items ? ' sbest__grid' : ''; ?>">
@@ -140,20 +154,17 @@ if ( $side_items && function_exists( 'ace_get_products' ) ) {
 					<span class="surprise__deco" aria-hidden="true"><?php echo $gift_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 				</div>
 			<?php endif; ?>
-			<?php if ( $side_new ) : ?>
+			<?php if ( $side_items ) : ?>
 				<?php // Shown only while a single coupon is visible (CSS), so the column never looks half empty. ?>
-				<a class="sbest__new" href="<?php echo esc_url( add_query_arg( 'orderby', 'date', function_exists( 'ace_shop_url' ) ? ace_shop_url() : home_url( '/' ) ) ); ?>">
-					<span class="sbest__new-copy">
-						<span class="sbest__new-kicker">Nowości</span>
-						<span class="sbest__new-title">Zobacz, co właśnie dotarło</span>
-						<span class="sbest__new-btn">Zobacz nowości<?php echo ace_icon( 'arrow', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+				<div class="sbest__art" aria-hidden="true">
+					<span class="sbest__art-glow"></span>
+					<span class="sbest__art-confetti"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+					<span class="sbest__art-copy">
+						<span class="sbest__art-title"><?php echo esc_html( $art_text[0] ); ?></span>
+						<span class="sbest__art-text"><?php echo esc_html( $art_text[1] ); ?></span>
 					</span>
-					<span class="sbest__new-pics" aria-hidden="true">
-						<?php foreach ( $side_new as $np ) : ?>
-							<?php echo $np->get_image( 'woocommerce_gallery_thumbnail', array( 'loading' => 'lazy', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-						<?php endforeach; ?>
-					</span>
-				</a>
+					<img class="sbest__art-img" src="<?php echo esc_url( $art_img ); ?>" width="135" height="200" alt="" loading="lazy" decoding="async">
+				</div>
 			<?php endif; ?>
 		</div>
 	</div>
