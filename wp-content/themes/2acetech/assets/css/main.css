@@ -2388,21 +2388,51 @@ body:has(.aceseas-bar) .topbar { display: none; }
 .sbest__item:nth-child(3) .sbest__rank { background: linear-gradient(135deg, #f3b27a, #c46a2b); color: #fff; }
 .sbest .surprise--stack { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 16px; align-content: stretch; }
 .sbest .surprise--stack .surprise__tile { height: 100%; }
-/* Two coupons showing: no room for the Nowości card. */
-.surprise--stack:has(.surprise__tile:not([hidden]) ~ .surprise__tile:not([hidden])) .sbest__new { display: none; }
-.sbest__new {
-	position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px;
-	padding: 18px 20px; border: 1px solid var(--line); border-radius: 18px; background: #fff; color: var(--ink); text-decoration: none;
-	filter: none; transition: border-color 0.2s, transform 0.2s;
+/* Two coupons showing: no room for the picture. */
+.surprise--stack:has(.surprise__tile:not([hidden]) ~ .surprise__tile:not([hidden])) .sbest__art { display: none; }
+/* Picture under a single coupon: the (season) panda mascot, a greeting and falling season symbols. */
+.sbest__art {
+	position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; min-height: 150px;
+	padding: 20px 170px 20px 26px; border-radius: 18px; color: var(--ink);
+	background:
+		radial-gradient(circle at 88% 115%, color-mix(in srgb, var(--accent) 30%, #fff) 0 34%, transparent 35%),
+		radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--accent) 12%, #fff) 0 30%, transparent 31%),
+		linear-gradient(135deg, #fff, color-mix(in srgb, var(--accent) 8%, #fff));
+	border: 1px solid color-mix(in srgb, var(--accent) 18%, #fff);
 }
-.sbest__new:hover { border-color: var(--ink); transform: translateY(-2px); }
-.sbest__new-copy { display: grid; gap: 4px; min-width: 0; }
-.sbest__new-kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.sbest__new-title { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
-.sbest__new-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.88rem; font-weight: 700; }
-.sbest__new-pics { display: flex; flex: none; }
-.sbest__new-pics img { width: 84px; height: 84px; object-fit: contain; padding: 4px; border-radius: 14px; background: var(--mist, #f4f5f7); box-shadow: 0 0 0 3px #fff; }
-.sbest__new-pics img + img { margin-left: -14px; }
+.sbest__art-copy { position: relative; z-index: 2; display: grid; gap: 6px; }
+.sbest__art-title { font-size: clamp(1.25rem, 1.9vw, 1.6rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+.sbest__art-text { font-size: 0.92rem; color: var(--muted); }
+.sbest__art-img { position: absolute; z-index: 1; right: 18px; bottom: -4px; width: auto; height: min(94%, 185px); animation: art-bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.sbest__art-glow { position: absolute; z-index: 0; right: -10px; bottom: -40px; width: 230px; height: 230px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.9), transparent 65%); }
+.sbest__art-confetti i { position: absolute; z-index: 0; top: -20px; font-style: normal; font-size: 14px; line-height: 1; color: var(--accent); opacity: 0.55; animation: art-fall 7s linear infinite; }
+.sbest__art-confetti i::before { content: var(--sp-glyph, "✦"); }
+.sbest__art-confetti i:nth-child(1) { left: 6%; animation-delay: -1s; }
+.sbest__art-confetti i:nth-child(2) { left: 22%; font-size: 10px; animation-delay: -4s; animation-duration: 9s; }
+.sbest__art-confetti i:nth-child(3) { left: 41%; animation-delay: -2.5s; animation-duration: 8s; }
+.sbest__art-confetti i:nth-child(4) { left: 58%; font-size: 11px; animation-delay: -6s; }
+.sbest__art-confetti i:nth-child(5) { left: 74%; font-size: 16px; animation-delay: -3.2s; animation-duration: 10s; }
+.sbest__art-confetti i:nth-child(6) { left: 90%; font-size: 10px; animation-delay: -5.4s; animation-duration: 8.5s; }
+@keyframes art-fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(260px) rotate(200deg); } }
+@keyframes art-bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .sbest__art-img, .sbest__art-confetti i { animation: none !important; } .sbest__art-confetti i { top: auto; bottom: 20%; } }
+/* Christmas: a snowy night scene. */
+.season-christmas .sbest__art { color: #fff; border-color: #0f3d22;
+	background:
+		radial-gradient(ellipse 70% 30% at 80% 108%, #fff 0 60%, transparent 61%),
+		radial-gradient(ellipse 60% 26% at 15% 112%, #eef6f1 0 60%, transparent 61%),
+		radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.12) 0 10%, transparent 11%),
+		linear-gradient(160deg, #0b2f1c, #14532d 55%, #1f7040);
+}
+.season-christmas .sbest__art-text { color: rgba(255, 255, 255, 0.82); }
+.season-christmas .sbest__art-confetti i { color: #fff; opacity: 0.85; }
+.season-christmas .sbest__art-glow { background: radial-gradient(circle, rgba(255, 220, 140, 0.45), transparent 65%); }
+/* Night seasons: dark scene, gold or orange symbols. */
+.season-newyear .sbest__art, .season-blackfriday .sbest__art, .season-halloween .sbest__art { color: #fff; border-color: #111; background: radial-gradient(circle at 85% 110%, color-mix(in srgb, var(--accent) 40%, transparent) 0 34%, transparent 35%), linear-gradient(160deg, #0b0b10, #1d1d26); }
+.season-halloween .sbest__art { background: radial-gradient(circle at 85% 110%, rgba(255, 122, 0, 0.45) 0 34%, transparent 35%), linear-gradient(160deg, #12061f, #2d1250); }
+.season-newyear .sbest__art-text, .season-blackfriday .sbest__art-text, .season-halloween .sbest__art-text { color: rgba(255, 255, 255, 0.78); }
+.season-newyear .sbest__art-confetti i, .season-blackfriday .sbest__art-confetti i, .season-halloween .sbest__art-confetti i { color: var(--accent); opacity: 0.9; }
+.season-newyear .sbest__art-glow, .season-blackfriday .sbest__art-glow, .season-halloween .sbest__art-glow { background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 65%); }
 @media (max-width: 1199px) { .sbest .sbest__rail .rail__item { flex-basis: calc((100% - 20px) / 2); } }
 @media (max-width: 960px) {
 	.sbest .sbest__grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -2414,7 +2444,8 @@ body:has(.aceseas-bar) .topbar { display: none; }
 	.sbest__panel { padding: 14px 0 12px 14px; border-radius: 18px; }
 	.sbest .sbest__head { padding-right: 14px; margin-bottom: 10px; }
 	.sbest .sbest__rail .rail__item { flex-basis: 46%; }
-	.sbest__new { padding: 12px 14px; }
-	.sbest__new-title { font-size: 0.95rem; }
-	.sbest__new-pics img { width: 46px; height: 46px; }
+	.sbest__art { min-height: 120px; padding: 16px 118px 16px 16px; }
+	.sbest__art-title { font-size: 1.1rem; }
+	.sbest__art-text { font-size: 0.8rem; }
+	.sbest__art-img { right: 10px; height: 112px; }
 }
