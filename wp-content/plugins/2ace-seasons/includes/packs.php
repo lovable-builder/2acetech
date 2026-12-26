@@ -76,6 +76,7 @@ function aceseas_presets() {
 			'name'    => 'Cyber Monday',
 			'range'   => static function ( $y ) { $b = aceseas_black_friday( $y ); return array( aceseas_shift( $b, 3 ), aceseas_shift( $b, 3 ) ); },
 			'accent'  => '#00a3ff', 'accent_dark' => '#0077c2', 'bar_bg' => '#06121f', 'bar_fg' => '#ffffff',
+			'coupon'  => '#0077c2', 'scene' => '#06121f',
 			'text'    => 'Cyber Monday w 2ACE Tech: sprawdź aktualne oferty',
 			'effect'  => 'none', 'countdown' => 1,
 		),
@@ -83,6 +84,7 @@ function aceseas_presets() {
 			'name'    => 'Black Friday',
 			'range'   => static function ( $y ) { $b = aceseas_black_friday( $y ); return array( aceseas_shift( $b, -4 ), aceseas_shift( $b, 2 ) ); },
 			'accent'  => '#f5b400', 'accent_dark' => '#c48f00', 'bar_bg' => '#000000', 'bar_fg' => '#f5b400',
+			'coupon'  => '#16161c', 'scene' => '#0b0b10',
 			'text'    => 'Black Friday w 2ACE Tech: sprawdź aktualne oferty',
 			'effect'  => 'none', 'countdown' => 1,
 		),
@@ -90,6 +92,7 @@ function aceseas_presets() {
 			'name'    => 'Independence Day (11 Nov)',
 			'range'   => static function ( $y ) { return array( $y . '-11-06', $y . '-11-11' ); },
 			'accent'  => '#dc143c', 'accent_dark' => '#a50f2d', 'bar_bg' => '#dc143c', 'bar_fg' => '#ffffff',
+			'coupon'  => '#dc143c', 'scene' => '#fdecef',
 			'text'    => 'Wesołego Święta Niepodległości!',
 			'effect'  => 'confetti', 'countdown' => 0,
 		),
@@ -97,6 +100,7 @@ function aceseas_presets() {
 			'name'    => 'Halloween',
 			'range'   => static function ( $y ) { return array( $y . '-10-24', $y . '-11-01' ); },
 			'accent'  => '#ff7a00', 'accent_dark' => '#c25d00', 'bar_bg' => '#1a0b2e', 'bar_fg' => '#ff9a33',
+			'coupon'  => '#2d1250', 'scene' => '#2d1250',
 			'text'    => 'Halloween w 2ACE Tech',
 			'effect'  => 'leaves', 'countdown' => 0,
 		),
@@ -104,6 +108,7 @@ function aceseas_presets() {
 			'name'    => 'New Year',
 			'range'   => static function ( $y ) { return array( $y . '-12-27', ( $y + 1 ) . '-01-06' ); },
 			'accent'  => '#d4a017', 'accent_dark' => '#a67c00', 'bar_bg' => '#0b0b0d', 'bar_fg' => '#f5d46b',
+			'coupon'  => '#16161c', 'scene' => '#0b0b10',
 			'text'    => 'Szczęśliwego Nowego Roku od 2ACE Tech!',
 			'effect'  => 'confetti', 'countdown' => 0,
 		),
@@ -111,6 +116,7 @@ function aceseas_presets() {
 			'name'    => 'Christmas',
 			'range'   => static function ( $y ) { return array( $y . '-12-01', $y . '-12-26' ); },
 			'accent'  => '#d71920', 'accent_dark' => '#a50f15', 'bar_bg' => '#14532d', 'bar_fg' => '#ffffff',
+			'coupon'  => '#17693a', 'scene' => '#14532d',
 			'text'    => 'Prezenty na święta: sprawdź nasze propozycje',
 			'effect'  => 'snow', 'countdown' => 0,
 		),
@@ -118,6 +124,7 @@ function aceseas_presets() {
 			'name'    => "Valentine's Day",
 			'range'   => static function ( $y ) { return array( $y . '-02-07', $y . '-02-14' ); },
 			'accent'  => '#e11d63', 'accent_dark' => '#b0144b', 'bar_bg' => '#4a0d24', 'bar_fg' => '#ffd1e0',
+			'coupon'  => '#e11d63', 'scene' => '#fde8f0',
 			'text'    => 'Walentynki: pomysły na prezent',
 			'effect'  => 'hearts', 'countdown' => 0,
 		),
@@ -125,6 +132,7 @@ function aceseas_presets() {
 			'name'    => 'Easter',
 			'range'   => static function ( $y ) { $e = aceseas_easter( $y ); return array( aceseas_shift( $e, -7 ), aceseas_shift( $e, 1 ) ); },
 			'accent'  => '#3fa34d', 'accent_dark' => '#2c7a37', 'bar_bg' => '#fef3c7', 'bar_fg' => '#3b2f00',
+			'coupon'  => '#3fa34d', 'scene' => '#fef3c7',
 			'text'    => 'Wesołych Świąt Wielkanocnych!',
 			'effect'  => 'none', 'countdown' => 0,
 		),
@@ -132,6 +140,7 @@ function aceseas_presets() {
 			'name'    => 'Constitution Day (3 May)',
 			'range'   => static function ( $y ) { return array( $y . '-04-29', $y . '-05-03' ); },
 			'accent'  => '#dc143c', 'accent_dark' => '#a50f2d', 'bar_bg' => '#ffffff', 'bar_fg' => '#dc143c',
+			'coupon'  => '#dc143c', 'scene' => '#fdecef',
 			'text'    => 'Wesołego Święta Konstytucji 3 Maja!',
 			'effect'  => 'none', 'countdown' => 0,
 		),
@@ -139,6 +148,7 @@ function aceseas_presets() {
 			'name'    => "Mother's Day",
 			'range'   => static function ( $y ) { return array( $y . '-05-20', $y . '-05-26' ); },
 			'accent'  => '#e11d63', 'accent_dark' => '#b0144b', 'bar_bg' => '#fff0f5', 'bar_fg' => '#9b1043',
+			'coupon'  => '#e11d63', 'scene' => '#fff0f5',
 			'text'    => 'Dzień Matki: pomysły na prezent',
 			'effect'  => 'hearts', 'countdown' => 0,
 		),
@@ -146,6 +156,7 @@ function aceseas_presets() {
 			'name'    => "Father's Day",
 			'range'   => static function ( $y ) { return array( $y . '-06-16', $y . '-06-23' ); },
 			'accent'  => '#1d4ed8', 'accent_dark' => '#1e3a8a', 'bar_bg' => '#0b1530', 'bar_fg' => '#cfe0ff',
+			'coupon'  => '#1d4ed8', 'scene' => '#0b1530',
 			'text'    => 'Dzień Ojca: pomysły na prezent',
 			'effect'  => 'none', 'countdown' => 0,
 		),
@@ -243,7 +254,7 @@ function aceseas_pack( $id ) {
 	$pack = $presets[ $id ];
 	$pack['id']      = $id;
 	$pack['enabled'] = isset( $mine['enabled'] ) ? (bool) $mine['enabled'] : true;
-	foreach ( array( 'accent', 'accent_dark', 'bar_bg', 'bar_fg', 'effect' ) as $k ) {
+	foreach ( array( 'accent', 'accent_dark', 'bar_bg', 'bar_fg', 'coupon', 'scene', 'effect' ) as $k ) {
 		if ( isset( $mine[ $k ] ) && '' !== $mine[ $k ] ) {
 			$pack[ $k ] = $mine[ $k ];
 		}

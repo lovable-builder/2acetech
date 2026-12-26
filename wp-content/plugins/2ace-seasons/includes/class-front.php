@@ -61,13 +61,42 @@ class ACEASEAS_Front {
 		if ( ! $accent || ! $dark ) {
 			return;
 		}
-		$soft = self::tint( $accent, 0.92 );
+		$soft  = self::tint( $accent, 0.92 );
+		$extra = '';
+		// Home page coupon and panda picture colours (theme 2acetech), with a readable text colour for each.
+		foreach ( array( 'coupon', 'scene' ) as $k ) {
+			$c = isset( $p[ $k ] ) ? sanitize_hex_color( $p[ $k ] ) : '';
+			if ( $c ) {
+				$extra .= sprintf( '--season-%1$s:%2$s;--season-%1$s-fg:%3$s;', $k, $c, self::is_dark( $c ) ? '#ffffff' : '#111111' );
+			}
+		}
 		printf(
-			'<style id="aceseas-vars">:root{--accent:%1$s;--accent-dark:%2$s;--accent-soft:%3$s;}</style>' . "\n",
+			'<style id="aceseas-vars">:root{--accent:%1$s;--accent-dark:%2$s;--accent-soft:%3$s;%4$s}</style>' . "\n",
 			esc_html( $accent ),
 			esc_html( $dark ),
-			esc_html( $soft )
+			esc_html( $soft ),
+			esc_html( $extra )
 		);
+	}
+
+	/**
+	 * Whether white text reads better than black on a colour.
+	 *
+	 * @param string $hex #rrggbb.
+	 * @return bool
+	 */
+	public static function is_dark( $hex ) {
+		$hex = ltrim( $hex, '#' );
+		if ( 3 === strlen( $hex ) ) {
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		$lum = 0;
+		foreach ( array( 0 => 0.2126, 2 => 0.7152, 4 => 0.0722 ) as $i => $w ) {
+			$c    = hexdec( substr( $hex, $i, 2 ) ) / 255;
+			$c    = $c <= 0.03928 ? $c / 12.92 : pow( ( $c + 0.055 ) / 1.055, 2.4 );
+			$lum += $w * $c;
+		}
+		return $lum < 0.4;
 	}
 
 	/**

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "preferredVersions": { "php": "8.3", "wp": "latest" },
+  "features": { "networking": true },
+  "login": true,
+  "plugins": [ "woocommerce" ],
+  "steps": [
+    { "step": "activateTheme", "themeFolderName": "2acetech" },
+    { "step": "activatePlugin", "pluginPath": "2ace-seasons/2ace-seasons.php" },
+    { "step": "runPHP", "code": "<?php require '/playground/test-season-colours.php';" }
+  ]
+}

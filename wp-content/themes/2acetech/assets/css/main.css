@@ -2318,9 +2318,15 @@ body:has(.aceseas-bar) .topbar { display: none; }
 /* Season coupons: the two coupons follow the occasion set in the 2ace-seasons plugin (body class
    season-<id>). The daily coupon takes the season colour, the stars become the season's symbol and
    a small tag names the occasion (template-parts/surprise.php). With no season on, nothing changes. */
+/* Colours: "Coupon colour" and "Picture background" of each occasion in Occasions (2ace-seasons),
+   printed as --season-coupon / --season-scene with a readable text colour (-fg). */
 .has-season .surprise .surprise__tile--daily, .has-season.front .surprise .surprise__tile--daily {
-	background: radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--accent) 62%, #fff), var(--accent) 45%, var(--accent-dark));
+	background: radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--season-coupon, var(--accent)) 78%, #fff), var(--season-coupon, var(--accent)) 45%, color-mix(in srgb, var(--season-coupon, var(--accent)) 70%, #000));
 }
+.has-season .surprise .surprise__tile--daily .surprise__kicker, .has-season .surprise .surprise__tile--daily .surprise__title, .has-season .surprise .surprise__tile--daily .surprise__meta, .has-season .surprise .surprise__tile--daily .surprise__icon { color: var(--season-coupon-fg, #fff); }
+.has-season .surprise .surprise__tile--daily .surprise__icon { background: color-mix(in srgb, var(--season-coupon-fg, #fff) 20%, transparent); }
+.has-season .surprise .surprise__tile--daily .surprise__cta { color: var(--season-coupon, var(--accent)); background: var(--season-coupon-fg, #fff); }
+.has-season .surprise .surprise__tile--daily .surprise__perf { border-color: color-mix(in srgb, var(--season-coupon-fg, #fff) 55%, transparent); }
 .surprise__spark::before, .surprise__spark::after { content: var(--sp-glyph, "✦"); }
 .surprise__occasion {
 	position: absolute; top: 0; right: 18px; z-index: 1; pointer-events: none;
@@ -2335,12 +2341,6 @@ body:has(.aceseas-bar) .topbar { display: none; }
 
 /* Christmas: green coupon with snowflakes, red tags. */
 .season-christmas .surprise { --sp-glyph: "❄"; --sp-tag-bg: #d71920; --sp-tag-fg: #fff; filter: drop-shadow(0 10px 22px rgba(10, 70, 30, 0.25)); }
-.season-christmas .surprise .surprise__tile--daily, .season-christmas.front .surprise .surprise__tile--daily {
-	background:
-		radial-gradient(circle at 85% 120%, rgba(255, 255, 255, 0.16) 0 22%, transparent 23%),
-		radial-gradient(circle at 20% 15%, #2f9a55, #17693a 45%, #0c3f22);
-}
-.season-christmas .surprise .surprise__tile--daily .surprise__cta { color: #17693a; }
 .season-christmas .surprise .surprise__tile--gift, .season-christmas.front .surprise .surprise__tile--gift {
 	border-color: #d71920;
 	background:
@@ -2351,19 +2351,10 @@ body:has(.aceseas-bar) .topbar { display: none; }
 /* New Year and Black Friday: night-black coupon with gold. */
 .season-newyear .surprise { --sp-glyph: "✷"; --sp-tag-bg: #d4a017; --sp-tag-fg: #111; }
 .season-blackfriday .surprise { --sp-glyph: "★"; --sp-tag-bg: #f5b400; --sp-tag-fg: #000; }
-.season-newyear .surprise .surprise__tile--daily, .season-newyear.front .surprise .surprise__tile--daily,
-.season-blackfriday .surprise .surprise__tile--daily, .season-blackfriday.front .surprise .surprise__tile--daily {
-	background: radial-gradient(circle at 20% 15%, #3a3a44, #16161c 50%, #050507);
-}
-.season-newyear .surprise .surprise__tile--daily .surprise__cta, .season-blackfriday .surprise .surprise__tile--daily .surprise__cta { color: #111; background: var(--accent); }
 .season-newyear .surprise__tile--daily .surprise__spark::before, .season-newyear .surprise__tile--daily .surprise__spark::after,
 .season-blackfriday .surprise__tile--daily .surprise__spark::before, .season-blackfriday .surprise__tile--daily .surprise__spark::after { color: var(--accent); text-shadow: 0 0 8px var(--accent); }
 /* Halloween: dark purple coupon with orange. */
 .season-halloween .surprise { --sp-glyph: "✶"; --sp-tag-bg: #ff7a00; --sp-tag-fg: #1a0b2e; }
-.season-halloween .surprise .surprise__tile--daily, .season-halloween.front .surprise .surprise__tile--daily {
-	background: radial-gradient(circle at 20% 15%, #5b2a86, #2d1250 50%, #12061f);
-}
-.season-halloween .surprise .surprise__tile--daily .surprise__cta { color: #2d1250; background: #ff9a33; }
 .season-halloween .surprise__tile--daily .surprise__spark::before, .season-halloween .surprise__tile--daily .surprise__spark::after { color: #ff9a33; text-shadow: 0 0 8px #ff7a00; }
 /* Hearts for Valentine's and Mother's Day, stars for the national days, a flower for Easter. */
 .season-valentine .surprise, .season-mothers .surprise { --sp-glyph: "♥"; }
@@ -2373,7 +2364,8 @@ body:has(.aceseas-bar) .topbar { display: none; }
 /* Coupons beside a product rail (template-parts/surprise.php): bestsellers (or "Polecamy" until
    3 products have sold) on the left, the coupons stacked on the right. One coupon: the
    "Nowości" card fills the space under it. Two coupons: they stack and the card hides. */
-.sbest .sbest__grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: stretch; }
+.sbest .sbest__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: stretch; }
+.sbest .sbest__grid > .surprise { order: -1; } /* Coupons on the left, products on the right. */
 .sbest__panel { min-width: 0; padding: 20px 22px 18px; border: 1px solid var(--line); border-radius: 22px; background: #fff; overflow: hidden; }
 .sbest .sbest__head { margin-bottom: 14px; }
 .sbest .sbest__head .section__title { font-size: clamp(1.2rem, 1.6vw, 1.5rem); }
@@ -2416,27 +2408,34 @@ body:has(.aceseas-bar) .topbar { display: none; }
 @keyframes art-fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(260px) rotate(200deg); } }
 @keyframes art-bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
 @media (prefers-reduced-motion: reduce) { .sbest__art-img, .sbest__art-confetti i { animation: none !important; } .sbest__art-confetti i { top: auto; bottom: 20%; } }
-/* Christmas: a snowy night scene. */
-.season-christmas .sbest__art { color: #fff; border-color: #0f3d22;
+/* Season picture: background from the occasion's "Picture background". */
+.has-season .sbest__art { color: var(--season-scene-fg, var(--ink)); }
+ .has-season .sbest__art { --sc: var(--season-scene, #fff); }
+.has-season .sbest__art {
+	border-color: color-mix(in srgb, var(--sc) 80%, #000);
+	background:
+		radial-gradient(circle at 88% 115%, color-mix(in srgb, var(--accent) 30%, transparent) 0 34%, transparent 35%),
+		radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.14) 0 10%, transparent 11%),
+		linear-gradient(160deg, color-mix(in srgb, var(--sc) 80%, #000), var(--sc) 55%, color-mix(in srgb, var(--sc) 85%, #fff));
+}
+.has-season .sbest__art-text { color: color-mix(in srgb, var(--season-scene-fg, #555) 78%, transparent); }
+/* Christmas: snow on the ground. */
+.season-christmas .sbest__art {
 	background:
 		radial-gradient(ellipse 70% 30% at 80% 108%, #fff 0 60%, transparent 61%),
 		radial-gradient(ellipse 60% 26% at 15% 112%, #eef6f1 0 60%, transparent 61%),
 		radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.12) 0 10%, transparent 11%),
-		linear-gradient(160deg, #0b2f1c, #14532d 55%, #1f7040);
+		linear-gradient(160deg, color-mix(in srgb, var(--sc) 80%, #000), var(--sc) 55%, color-mix(in srgb, var(--sc) 85%, #fff));
 }
-.season-christmas .sbest__art-text { color: rgba(255, 255, 255, 0.82); }
 .season-christmas .sbest__art-confetti i { color: #fff; opacity: 0.85; }
+.has-season .sbest__art-glow { background: radial-gradient(circle, rgba(255, 255, 255, 0.3), transparent 65%); }
 .season-christmas .sbest__art-glow { background: radial-gradient(circle, rgba(255, 220, 140, 0.45), transparent 65%); }
 /* Night seasons: dark scene, gold or orange symbols. */
-.season-newyear .sbest__art, .season-blackfriday .sbest__art, .season-halloween .sbest__art { color: #fff; border-color: #111; background: radial-gradient(circle at 85% 110%, color-mix(in srgb, var(--accent) 40%, transparent) 0 34%, transparent 35%), linear-gradient(160deg, #0b0b10, #1d1d26); }
-.season-halloween .sbest__art { background: radial-gradient(circle at 85% 110%, rgba(255, 122, 0, 0.45) 0 34%, transparent 35%), linear-gradient(160deg, #12061f, #2d1250); }
-.season-newyear .sbest__art-text, .season-blackfriday .sbest__art-text, .season-halloween .sbest__art-text { color: rgba(255, 255, 255, 0.78); }
 .season-newyear .sbest__art-confetti i, .season-blackfriday .sbest__art-confetti i, .season-halloween .sbest__art-confetti i { color: var(--accent); opacity: 0.9; }
 .season-newyear .sbest__art-glow, .season-blackfriday .sbest__art-glow, .season-halloween .sbest__art-glow { background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 65%); }
 @media (max-width: 1199px) { .sbest .sbest__rail .rail__item { flex-basis: calc((100% - 20px) / 2); } }
 @media (max-width: 960px) {
 	.sbest .sbest__grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-	.sbest .sbest__grid > .surprise { order: -1; }
 	.sbest .surprise--stack { grid-auto-rows: auto; }
 	.sbest .sbest__rail .rail__item { flex-basis: calc((100% - 40px) / 3); }
 }
