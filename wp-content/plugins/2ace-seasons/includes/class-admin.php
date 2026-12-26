@@ -134,6 +134,10 @@ class ACEASEAS_Admin {
 								<input type="text" class="aceseas-color" name="<?php echo esc_attr( $name ); ?>[bar_bg]" value="<?php echo esc_attr( $pack['bar_bg'] ); ?>"></p>
 							<p><label><?php esc_html_e( 'Banner text colour', '2ace-seasons' ); ?></label>
 								<input type="text" class="aceseas-color" name="<?php echo esc_attr( $name ); ?>[bar_fg]" value="<?php echo esc_attr( $pack['bar_fg'] ); ?>"></p>
+							<p><label><?php esc_html_e( 'Coupon colour (home page "Niespodzianka dnia" coupon)', '2ace-seasons' ); ?></label>
+								<input type="text" class="aceseas-color" name="<?php echo esc_attr( $name ); ?>[coupon]" value="<?php echo esc_attr( $pack['coupon'] ); ?>"></p>
+							<p><label><?php esc_html_e( 'Picture background (home page panda greeting)', '2ace-seasons' ); ?></label>
+								<input type="text" class="aceseas-color" name="<?php echo esc_attr( $name ); ?>[scene]" value="<?php echo esc_attr( $pack['scene'] ); ?>"></p>
 							<p><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[countdown]" value="1" <?php checked( $pack['countdown'] ); ?>> <?php esc_html_e( 'Show a countdown to the last day', '2ace-seasons' ); ?></label></p>
 							<p><label><?php esc_html_e( 'Own dates (optional, replace the built-in ones)', '2ace-seasons' ); ?></label>
 								<input type="date" name="<?php echo esc_attr( $name ); ?>[custom_start]" value="<?php echo esc_attr( $pack['custom_start'] ); ?>">
@@ -200,7 +204,7 @@ class ACEASEAS_Admin {
 			if ( $text !== $def['text'] ) {
 				$mine['text'] = $text; // May be empty on purpose: that hides the strip.
 			}
-			foreach ( array( 'accent', 'accent_dark', 'bar_bg', 'bar_fg' ) as $k ) {
+			foreach ( array( 'accent', 'accent_dark', 'bar_bg', 'bar_fg', 'coupon', 'scene' ) as $k ) {
 				$c = isset( $row[ $k ] ) ? sanitize_hex_color( $row[ $k ] ) : '';
 				if ( $c && strtolower( $c ) !== strtolower( $def[ $k ] ) ) {
 					$mine[ $k ] = $c;
