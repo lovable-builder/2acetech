@@ -2446,5 +2446,5 @@ body:has(.aceseas-bar) .topbar { display: none; }
 	.sbest__art { min-height: 120px; padding: 16px 118px 16px 16px; }
 	.sbest__art-title { font-size: 1.1rem; }
 	.sbest__art-text { font-size: 0.8rem; }
-	.sbest__art-img { right: 10px; height: 112px; }
+	.sbest__art-img { right: 10px; bottom: 12px; height: 92px; } /* Fits the 120px card with room to sway. */
 }
