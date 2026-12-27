@@ -26,7 +26,7 @@ $nl_stat = isset( $_GET['subscribed'] ) ? sanitize_key( wp_unslash( $_GET['subsc
 
 // Payment methods: only the ones really switched on in WooCommerce, shown as logos.
 // Logo files: assets/img/pay/ (official marks shipped with WooCommerce and WooCommerce Stripe).
-// Each: file, width, height (at 30 px tall), label. A method without a logo is shown as text.
+// Each: file, width, height (at 30 px tall), label. A method without a logo is not shown (no text names).
 $pay      = array(); // Logos.
 $pay_text = array(); // Methods with no logo.
 if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
@@ -59,10 +59,26 @@ if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
 			case 'stripe_p24':
 				$on[] = 'p24';
 				break;
-			case 'stripe_link': // Owner's choice: not shown.
+			case 'woocommerce_payments': // WooPayments cards.
+			case 'stripe_card':
+				$on[] = 'visa';
+				$on[] = 'mastercard';
 				break;
-			default:
-				$pay_text[] = wp_strip_all_tags( $gw->get_title() );
+			case 'woocommerce_payments_apple_pay':
+			case 'stripe_applepay':
+				$on[] = 'applepay';
+				break;
+			case 'woocommerce_payments_google_pay':
+			case 'stripe_googlepay':
+				$on[] = 'googlepay';
+				break;
+			case 'woocommerce_payments_blik':
+				$on[] = 'blik';
+				break;
+			case 'woocommerce_payments_p24':
+				$on[] = 'p24';
+				break;
+			// Owner's choice: logos only, never method names. Link and anything without a logo is not shown.
 		}
 	}
 	foreach ( array_keys( $logos ) as $k ) { // Fixed order.
