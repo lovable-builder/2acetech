@@ -2323,13 +2323,13 @@ body:has(.aceseas-bar) .topbar { display: none; }
    a small tag names the occasion (template-parts/surprise.php). With no season on, nothing changes. */
 /* Colours: "Coupon colour" and "Picture background" of each occasion in Occasions (2ace-seasons),
    printed as --season-coupon / --season-scene with a readable text colour (-fg). */
-.has-season .surprise .surprise__tile--daily, .has-season.front .surprise .surprise__tile--daily {
-	background: radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--season-coupon, var(--accent)) 78%, #fff), var(--season-coupon, var(--accent)) 45%, color-mix(in srgb, var(--season-coupon, var(--accent)) 70%, #000));
+.ace-coupon-colour .surprise .surprise__tile--daily, .ace-coupon-colour.front .surprise .surprise__tile--daily {
+	background: radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--season-coupon, var(--own-coupon, var(--accent))) 78%, #fff), var(--season-coupon, var(--own-coupon, var(--accent))) 45%, color-mix(in srgb, var(--season-coupon, var(--own-coupon, var(--accent))) 70%, #000));
 }
-.has-season .surprise .surprise__tile--daily .surprise__kicker, .has-season .surprise .surprise__tile--daily .surprise__title, .has-season .surprise .surprise__tile--daily .surprise__meta, .has-season .surprise .surprise__tile--daily .surprise__icon { color: var(--season-coupon-fg, #fff); }
-.has-season .surprise .surprise__tile--daily .surprise__icon { background: color-mix(in srgb, var(--season-coupon-fg, #fff) 20%, transparent); }
-.has-season .surprise .surprise__tile--daily .surprise__cta { color: var(--season-coupon, var(--accent)); background: var(--season-coupon-fg, #fff); }
-.has-season .surprise .surprise__tile--daily .surprise__perf { border-color: color-mix(in srgb, var(--season-coupon-fg, #fff) 55%, transparent); }
+.ace-coupon-colour .surprise .surprise__tile--daily .surprise__kicker, .ace-coupon-colour .surprise .surprise__tile--daily .surprise__title, .ace-coupon-colour .surprise .surprise__tile--daily .surprise__meta, .ace-coupon-colour .surprise .surprise__tile--daily .surprise__icon { color: var(--season-coupon-fg, var(--own-coupon-fg, #fff)); }
+.ace-coupon-colour .surprise .surprise__tile--daily .surprise__icon { background: color-mix(in srgb, var(--season-coupon-fg, var(--own-coupon-fg, #fff)) 20%, transparent); }
+.ace-coupon-colour .surprise .surprise__tile--daily .surprise__cta { color: var(--season-coupon, var(--own-coupon, var(--accent))); background: var(--season-coupon-fg, var(--own-coupon-fg, #fff)); }
+.ace-coupon-colour .surprise .surprise__tile--daily .surprise__perf { border-color: color-mix(in srgb, var(--season-coupon-fg, var(--own-coupon-fg, #fff)) 55%, transparent); }
 .surprise__spark::before, .surprise__spark::after { content: var(--sp-glyph, "✦"); }
 .surprise__occasion {
 	position: absolute; top: 0; right: 18px; z-index: 1; pointer-events: none;
@@ -2412,16 +2412,16 @@ body:has(.aceseas-bar) .topbar { display: none; }
 @keyframes art-bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
 @media (prefers-reduced-motion: reduce) { .sbest__art-img, .sbest__art-confetti i { animation: none !important; } .sbest__art-confetti i { top: auto; bottom: 20%; } }
 /* Season picture: background from the occasion's "Picture background". */
-.has-season .sbest__art { color: var(--season-scene-fg, var(--ink)); }
- .has-season .sbest__art { --sc: var(--season-scene, #fff); }
-.has-season .sbest__art {
+.ace-scene-colour .sbest__art { color: var(--season-scene-fg, var(--own-scene-fg, var(--ink))); }
+ .ace-scene-colour .sbest__art { --sc: var(--season-scene, var(--own-scene, #fff)); }
+.ace-scene-colour .sbest__art {
 	border-color: color-mix(in srgb, var(--sc) 80%, #000);
 	background:
 		radial-gradient(circle at 88% 115%, color-mix(in srgb, var(--accent) 30%, transparent) 0 34%, transparent 35%),
 		radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.14) 0 10%, transparent 11%),
 		linear-gradient(160deg, color-mix(in srgb, var(--sc) 80%, #000), var(--sc) 55%, color-mix(in srgb, var(--sc) 85%, #fff));
 }
-.has-season .sbest__art-text { color: color-mix(in srgb, var(--season-scene-fg, #555) 78%, transparent); }
+.ace-scene-colour .sbest__art-text { color: color-mix(in srgb, var(--season-scene-fg, var(--own-scene-fg, #555)) 78%, transparent); }
 /* Christmas: snow on the ground. */
 .season-christmas .sbest__art {
 	background:
@@ -2431,7 +2431,7 @@ body:has(.aceseas-bar) .topbar { display: none; }
 		linear-gradient(160deg, color-mix(in srgb, var(--sc) 80%, #000), var(--sc) 55%, color-mix(in srgb, var(--sc) 85%, #fff));
 }
 .season-christmas .sbest__art-confetti i { color: #fff; opacity: 0.85; }
-.has-season .sbest__art-glow { background: radial-gradient(circle, rgba(255, 255, 255, 0.3), transparent 65%); }
+.ace-scene-colour .sbest__art-glow { background: radial-gradient(circle, rgba(255, 255, 255, 0.3), transparent 65%); }
 .season-christmas .sbest__art-glow { background: radial-gradient(circle, rgba(255, 220, 140, 0.45), transparent 65%); }
 /* Night seasons: dark scene, gold or orange symbols. */
 .season-newyear .sbest__art-confetti i, .season-blackfriday .sbest__art-confetti i, .season-halloween .sbest__art-confetti i { color: var(--accent); opacity: 0.9; }
