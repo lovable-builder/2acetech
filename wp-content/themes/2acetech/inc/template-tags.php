@@ -555,6 +555,27 @@ function ace_get_products( $type = 'latest', $limit = 10, $cat = '' ) {
 }
 
 /**
+ * Starred ("featured") products first, however few, then a mix of every category to fill up.
+ * The owner chooses the first products by clicking the ★ in Products.
+ *
+ * @param int $limit How many.
+ * @return array Products (or demo items).
+ */
+function ace_starred_first( $limit = 10 ) {
+	$out = array();
+	foreach ( array_merge( ace_get_products( 'featured', $limit ), ace_get_products( 'mix', $limit * 2 ) ) as $p ) {
+		$key = is_object( $p ) ? $p->get_id() : md5( wp_json_encode( $p ) );
+		if ( ! isset( $out[ $key ] ) ) {
+			$out[ $key ] = $p;
+		}
+		if ( count( $out ) >= $limit ) {
+			break;
+		}
+	}
+	return array_values( $out );
+}
+
+/**
  * The products of one category (and its subcategories) that best show it off:
  * starred ("featured") first, then on sale, then ones that have sold, then the
  * newest. Only products that can really be bought.
