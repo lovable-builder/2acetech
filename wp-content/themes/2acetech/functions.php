@@ -30,6 +30,7 @@ require_once ACE_DIR . '/inc/template-tags.php';
 require_once ACE_DIR . '/inc/home.php';
 require_once ACE_DIR . '/inc/customizer.php';
 require_once ACE_DIR . '/inc/customizer-home.php';
+require_once ACE_DIR . '/inc/surprise-colours.php';
 require_once ACE_DIR . '/inc/banner.php';
 require_once ACE_DIR . '/inc/category-hero.php';
 require_once ACE_DIR . '/inc/newsletter.php';
